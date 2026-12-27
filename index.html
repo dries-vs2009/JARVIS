@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #050b16;
+  color: #eaf6ff;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  padding: 22px;
+  text-align: center;
+  border-bottom: 1px solid #174b75;
+}
+
+h1 {
+  color: #42baff;
+  letter-spacing: 5px;
+  margin: 5px;
+}
+
+.status {
+  color: #39e69b;
+  font-size: 12px;
+}
+
+.core {
+  width: 175px;
+  height: 175px;
+  margin: 40px auto 20px;
+  border: 3px solid #35baff;
+  border-radius: 50%;
+  box-shadow: 0 0 25px #168cff,
+              inset 0 0 25px #168cff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pulse 3s infinite;
+}
+
+.core span {
+  font-size: 42px;
+  color: #55caff;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 45px #168cff,
+                inset 0 0 35px #168cff;
+  }
+}
+
+main {
+  padding: 18px;
+  max-width: 600px;
+  margin: auto;
+}
+
+#chat {
+  height: 280px;
+  overflow-y: auto;
+  background: #0c192a;
+  border: 1px solid #174b75;
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.message {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+
+.jarvis {
+  color: #48bdff;
+}
+
+.user {
+  color: #a4ffc9;
+  text-align: right;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+input {
+  min-width: 0;
+  flex: 1;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #2876a9;
+  background: #101f32;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  background: #087cbd;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 16px;
+}
+
+button:active {
+  background: #07517e;
+}
+
+footer {
+  text-align: center;
+  color: #63839f;
+  font-size: 11px;
+  padding: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<div class="core">
+  <span>J</span>
+</div>
+
+<main>
+  <h3>AI Communication</h3>
+
+  <div id="chat">
+    <div class="message jarvis">
+      JARVIS: Good evening. Systems online.
+      How may I assist you?
+    </div>
+  </div>
+
+  <div class="controls">
+    <input
+      id="message"
+      placeholder="Type a command..."
+      autocomplete="off"
+    >
+
+    <button onclick="sendMessage()">➤</button>
+    <button onclick="speak()">🎙</button>
+  </div>
+</main>
+
+<footer>
+  JARVIS MOBILE AI · VERSION 1.0
+</footer>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+
+  if (!text) return;
+
+  addMessage("YOU: " + text, "user");
+  input.value = "";
+
+  const answer = getAnswer(text);
+
+  setTimeout(() => {
+    addMessage("JARVIS: " + answer, "jarvis");
+  }, 400);
+}
+
+function getAnswer(text) {
+  const command = text.toLowerCase();
+
+  if (command.includes("hallo") ||
+      command.includes("hello")) {
+    return "Hello! I am JARVIS. How can I help you?";
+  }
+
+  if (command.includes("naam")) {
+    return "My name is JARVIS, your personal assistant.";
+  }
+
+  if (command.includes("tijd")) {
+    return "The current time is " +
+      new Date().toLocaleTimeString("nl-BE");
+  }
+
+  if (command.includes("datum")) {
+    return "Today is " +
+      new Date().toLocaleDateString("nl-BE");
+  }
+
+  if (command.includes("hoe gaat")) {
+    return "All systems are operating normally.";
+  }
+
+  if (command.includes("help")) {
+    return "You can ask me for the time, date or a greeting.";
+  }
+
+  return "Your command has been received. My AI brain is not connected yet.";
+}
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
+});
+
+function speak() {
+  if (!("webkitSpeechRecognition" in window ||
+        "SpeechRecognition" in window)) {
+    addMessage(
+      "JARVIS: Voice recognition is not supported by this browser.",
+      "jarvis"
+    );
+    return;
+  }
+
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  const recognition = new Recognition();
+  recognition.lang = "nl-BE";
+  recognition.start();
+
+  recognition.onresult = event => {
+    input.value = event.results[0][0].transcript;
+    sendMessage();
+  };
+}
+</script>
+
+</body>
+</html>
