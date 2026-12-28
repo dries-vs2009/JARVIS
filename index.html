@@ -4,144 +4,381 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JARVIS AI</title>
+<meta name="theme-color" content="#030914">
+<title>J.A.R.V.I.S. AI</title>
 
 <style>
-*{box-sizing:border-box}
-
-body{
-margin:0;
-background:#050b16;
-color:#eaf6ff;
-font-family:Arial,sans-serif;
-min-height:100vh
+* {
+  box-sizing: border-box;
 }
 
-header{
-text-align:center;
-padding:22px;
-border-bottom:1px solid #174b75
+:root {
+  --blue: #39baff;
+  --cyan: #70eaff;
+  --dark: #030914;
+  --panel: rgba(8, 25, 45, 0.88);
+  --green: #39e69b;
 }
 
-h1{
-color:#42baff;
-letter-spacing:5px
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 25%, #102c4a 0%, #061426 38%, #020711 100%);
+  color: #eaf6ff;
+  font-family: Arial, sans-serif;
+  overflow-x: hidden;
 }
 
-.status{
-color:#39e69b;
-font-size:12px
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .18;
+  background-image:
+    linear-gradient(rgba(40,150,220,.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(40,150,220,.12) 1px, transparent 1px);
+  background-size: 35px 35px;
+  mask-image: linear-gradient(to bottom, black, transparent);
 }
 
-.core{
-width:170px;
-height:170px;
-margin:40px auto;
-border:3px solid #35baff;
-border-radius:50%;
-box-shadow:0 0 30px #168cff,inset 0 0 25px #168cff;
-display:flex;
-align-items:center;
-justify-content:center;
-animation:pulse 3s infinite
+header {
+  position: relative;
+  text-align: center;
+  padding: 22px 12px 12px;
+  border-bottom: 1px solid rgba(57,186,255,.25);
 }
 
-.core span{
-font-size:45px;
-color:#55caff
+h1 {
+  margin: 0;
+  color: var(--blue);
+  letter-spacing: 7px;
+  font-size: 30px;
+  text-shadow: 0 0 18px #168cff;
 }
 
-@keyframes pulse{
-50%{
-box-shadow:0 0 50px #168cff,inset 0 0 35px #168cff
-}
-}
-
-main{
-padding:18px;
-max-width:600px;
-margin:auto
+.subtitle {
+  color: #80bfe5;
+  font-size: 10px;
+  letter-spacing: 4px;
+  margin-top: 7px;
 }
 
-#chat{
-height:300px;
-overflow-y:auto;
-background:#0c192a;
-border:1px solid #174b75;
-border-radius:12px;
-padding:15px
+.status {
+  margin-top: 12px;
+  color: var(--green);
+  font-size: 11px;
+  letter-spacing: 2px;
 }
 
-.message{
-margin:12px 0;
-line-height:1.5;
-overflow-wrap:anywhere
+.dashboard {
+  max-width: 900px;
+  margin: auto;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #8bc9ed;
+  font-size: 12px;
 }
 
-.jarvis{color:#48bdff}
-.user{color:#a4ffc9;text-align:right}
-
-input{
-width:100%;
-min-width:0;
-padding:14px;
-border-radius:10px;
-border:1px solid #2876a9;
-background:#101f32;
-color:white;
-font-size:16px
+.clock {
+  color: var(--cyan);
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 2px;
 }
 
-#token{margin-bottom:12px}
-
-.controls{
-display:flex;
-gap:8px;
-margin-top:15px
+.date {
+  margin-top: 4px;
+  color: #739cba;
+  font-size: 11px;
 }
 
-.controls input{flex:1}
-
-button{
-background:#087cbd;
-color:white;
-border:0;
-border-radius:10px;
-padding:12px 16px;
-font-size:16px;
-cursor:pointer
+.indicators {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-button:disabled{
-opacity:.5;
-cursor:wait
+.indicator {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #a4cce5;
 }
 
-#mic.listening{
-background:#d93655;
-box-shadow:0 0 15px #d93655
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 9px var(--green);
 }
 
-#micStatus{
-text-align:center;
-color:#48bdff;
-font-size:12px;
-margin-top:10px;
-min-height:16px
+.dot.off {
+  background: #e5a83b;
+  box-shadow: 0 0 8px #e5a83b;
 }
 
-.token-label{
-display:block;
-color:#8abbdc;
-font-size:12px;
-margin:15px 0 7px
+.reactor-area {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  margin: 20px auto 25px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
-footer{
-text-align:center;
-color:#63839f;
-font-size:11px;
-padding:25px
+.reactor {
+  position: relative;
+  width: 145px;
+  height: 145px;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, #164c78 0%, #071b31 55%, #020914 100%);
+  box-shadow:
+    0 0 20px #168cff,
+    0 0 55px rgba(22,140,255,.7),
+    inset 0 0 30px #168cff;
+  animation: reactorPulse 3s ease-in-out infinite;
+  z-index: 2;
+}
+
+.reactor span {
+  color: white;
+  font-size: 55px;
+  font-weight: bold;
+  text-shadow: 0 0 20px var(--cyan);
+}
+
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--cyan);
+  border-bottom-color: #168cff;
+  box-shadow: 0 0 12px rgba(40,170,255,.6);
+}
+
+.ring-one {
+  width: 190px;
+  height: 190px;
+  animation: rotate 8s linear infinite;
+}
+
+.ring-two {
+  width: 225px;
+  height: 225px;
+  border-top-color: #168cff;
+  border-bottom-color: var(--cyan);
+  animation: rotateBack 12s linear infinite;
+}
+
+.ring-three {
+  width: 255px;
+  height: 255px;
+  border-left-color: rgba(57,186,255,.6);
+  border-right-color: rgba(57,186,255,.6);
+  animation: rotate 18s linear infinite;
+}
+
+.orbit-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 15px var(--cyan);
+  top: 3px;
+  left: 50%;
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rotateBack {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes reactorPulse {
+  50% {
+    box-shadow:
+      0 0 35px #168cff,
+      0 0 75px rgba(22,140,255,.8),
+      inset 0 0 45px #168cff;
+  }
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 650px;
+  margin: auto;
+  padding: 15px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid rgba(57,186,255,.35);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 0 25px rgba(0,120,220,.12);
+  backdrop-filter: blur(8px);
+}
+
+h3 {
+  color: var(--cyan);
+  font-size: 14px;
+  letter-spacing: 2px;
+  margin: 0 0 14px;
+}
+
+#chat {
+  height: 260px;
+  overflow-y: auto;
+  background: rgba(1,9,20,.75);
+  border: 1px solid #174b75;
+  border-radius: 10px;
+  padding: 14px;
+  scroll-behavior: smooth;
+}
+
+.message {
+  margin: 12px 0;
+  line-height: 1.55;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.jarvis {
+  color: #48bdff;
+}
+
+.user {
+  color: #a4ffc9;
+  text-align: right;
+}
+
+.token-label {
+  display: block;
+  color: #8abbdc;
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin: 18px 0 8px;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #2876a9;
+  background: #08182a;
+  color: white;
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(57,186,255,.2);
+}
+
+#token {
+  margin-bottom: 12px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.controls input {
+  flex: 1;
+}
+
+button {
+  background: #087cbd;
+  color: white;
+  border: 1px solid #38baff;
+  border-radius: 9px;
+  padding: 12px 16px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: #119fe9;
+  box-shadow: 0 0 14px #168cff;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+#mic.listening {
+  background: #d93655;
+  box-shadow: 0 0 15px #d93655;
+}
+
+#micStatus {
+  text-align: center;
+  color: #48bdff;
+  font-size: 11px;
+  margin-top: 12px;
+  min-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  color: #63839f;
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 25px 10px;
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 25px;
+  }
+
+  .reactor-area {
+    transform: scale(.88);
+    margin-top: 5px;
+    margin-bottom: 5px;
+  }
+
+  .dashboard {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .indicators {
+    justify-content: center;
+  }
+
+  #chat {
+    height: 240px;
+  }
+
+  .controls button {
+    padding: 12px;
+  }
 }
 </style>
 </head>
@@ -149,50 +386,84 @@ padding:25px
 <body>
 
 <header>
-<h1>J.A.R.V.I.S.</h1>
-<div class="status">● SYSTEM ONLINE</div>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="subtitle">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+  <div class="status">● SYSTEM ONLINE</div>
 </header>
 
-<div class="core"><span>J</span></div>
+<section class="dashboard">
+  <div>
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="date" id="date">Datum laden...</div>
+  </div>
+
+  <div class="indicators">
+    <div class="indicator">
+      <span class="dot" id="aiDot"></span>AI
+    </div>
+    <div class="indicator">
+      <span class="dot off" id="memoryDot"></span>MEMORY
+    </div>
+    <div class="indicator">
+      <span class="dot off" id="micDot"></span>MIC
+    </div>
+  </div>
+</section>
+
+<div class="reactor-area">
+  <div class="ring ring-three">
+    <div class="orbit-dot"></div>
+  </div>
+  <div class="ring ring-two"></div>
+  <div class="ring ring-one"></div>
+  <div class="reactor">
+    <span>J</span>
+  </div>
+</div>
 
 <main>
+  <section class="panel">
+    <h3>AI COMMUNICATION</h3>
 
-<h3>AI Communication</h3>
+    <div id="chat">
+      <div class="message jarvis">
+        JARVIS: Goede dag. Systemen online. Hoe kan ik helpen?
+      </div>
+    </div>
 
-<div id="chat">
-<div class="message jarvis">
-JARVIS: Goede dag. Systemen online. Hoe kan ik helpen?
-</div>
-</div>
+    <label class="token-label" for="token">
+      JARVIS VEILIGE TOEGANGSCODE
+    </label>
 
-<label class="token-label" for="token">
-JARVIS VEILIGE TOEGANGSCODE
-</label>
+    <input
+      id="token"
+      type="password"
+      placeholder="Vul je MEMORY_TOKEN in..."
+      autocomplete="off"
+    >
 
-<input
-id="token"
-type="password"
-placeholder="Vul je MEMORY_TOKEN in..."
-autocomplete="off"
->
+    <div class="controls">
+      <input
+        id="message"
+        placeholder="Typ een opdracht..."
+      >
+      <button id="send" type="button">➤</button>
+      <button id="mic" type="button">🎙</button>
+    </div>
 
-<div class="controls">
-<input id="message" placeholder="Typ een opdracht...">
-<button id="send" onclick="sendMessage()">➤</button>
-<button id="mic" onclick="speak()">🎙</button>
-</div>
-
-<div id="micStatus">Vul je toegangscode in om te beginnen.</div>
-
+    <div id="micStatus">
+      Vul je toegangscode in om te beginnen.
+    </div>
+  </section>
 </main>
 
 <footer>
-JARVIS MOBILE AI · VERSION 5.0 · MEMORY SYSTEM
+  JARVIS MOBILE AI · HOLOGRAPHIC INTERFACE · VERSION 6.0
 </footer>
 
 <script>
 const WORKER_URL =
-"https://jarvis-ai-brain.driesvuilnisbak.workers.dev";
+  "https://jarvis-ai-brain.driesvuilnisbak.workers.dev";
 
 const chat = document.getElementById("chat");
 const input = document.getElementById("message");
@@ -201,13 +472,49 @@ const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const micStatus = document.getElementById("micStatus");
 
+const aiDot = document.getElementById("aiDot");
+const memoryDot = document.getElementById("memoryDot");
+const micDot = document.getElementById("micDot");
+
 const Recognition =
-window.SpeechRecognition ||
-window.webkitSpeechRecognition;
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
 let recognition = null;
 let listening = false;
 let history = [];
+
+// KLOK EN DATUM
+
+function updateClock() {
+  const now = new Date();
+
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("nl-BE");
+
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("nl-BE", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+// STATUSINDICATOREN
+
+function updateMemoryStatus() {
+  memoryDot.classList.toggle(
+    "off",
+    !tokenInput.value.trim()
+  );
+}
+
+tokenInput.addEventListener("input", updateMemoryStatus);
+updateMemoryStatus();
 
 // ALGEMENE WORKER-VERBINDING
 
@@ -254,12 +561,10 @@ function addMessage(text, type) {
 // HERINNERING OPSLAAN
 
 async function rememberMemory(memory) {
-  const data = await workerRequest("remember", {
+  return await workerRequest("remember", {
     memory: memory,
     category: "note"
   });
-
-  return data;
 }
 
 // HERINNERINGEN TONEN
@@ -315,8 +620,9 @@ async function forgetMemory(id) {
 async function handleMemoryCommand(text) {
   let match;
 
-  // Voorbeeld: Onthoud dat mijn favoriete kleur blauw is.
-  match = text.match(/^onthoud(?:\s+dat)?\s*[:,-]?\s*(.+)$/i);
+  match = text.match(
+    /^onthoud(?:\s+dat)?\s*[:,-]?\s*(.+)$/i
+  );
 
   if (match) {
     const memory = match[1].trim();
@@ -339,7 +645,6 @@ async function handleMemoryCommand(text) {
     return true;
   }
 
-  // Voorbeeld: Toon mijn herinneringen.
   if (
     /^(toon|laat zien|bekijk)\s+(mijn\s+)?(herinneringen|geheugen)$/i.test(text) ||
     /^wat\s+weet\s+je\s+nog\??$/i.test(text)
@@ -348,8 +653,9 @@ async function handleMemoryCommand(text) {
     return true;
   }
 
-  // Voorbeeld: Vergeet herinnering 3.
-  match = text.match(/^vergeet\s+(?:herinnering\s+)?(\d+)$/i);
+  match = text.match(
+    /^vergeet\s+(?:herinnering\s+)?(\d+)$/i
+  );
 
   if (match) {
     await forgetMemory(match[1]);
@@ -371,6 +677,7 @@ if (Recognition) {
   recognition.onstart = function() {
     listening = true;
     mic.classList.add("listening");
+    micDot.classList.remove("off");
     micStatus.textContent = "JARVIS luistert...";
   };
 
@@ -387,6 +694,7 @@ if (Recognition) {
   recognition.onend = function() {
     listening = false;
     mic.classList.remove("listening");
+    micDot.classList.add("off");
 
     if (micStatus.textContent === "JARVIS luistert...") {
       micStatus.textContent = "Microfoon gereed.";
@@ -395,7 +703,7 @@ if (Recognition) {
 
 } else {
   micStatus.textContent =
-    "Spraakherkenning niet ondersteund.";
+    "Spraakherkenning niet ondersteund in deze browser.";
 }
 
 // CHAT EN GEHEUGEN
@@ -433,7 +741,10 @@ async function sendMessage() {
       });
 
       history = history.slice(-12);
-      micStatus.textContent = "JARVIS online · Geheugen actief.";
+
+      micStatus.textContent =
+        "JARVIS online · Geheugen actief.";
+
       return;
     }
 
@@ -459,7 +770,8 @@ async function sendMessage() {
     addMessage("JARVIS: " + answer, "jarvis");
     speakAnswer(answer);
 
-    micStatus.textContent = "JARVIS online · Geheugen actief.";
+    micStatus.textContent =
+      "JARVIS online · Geheugen actief.";
 
   } catch(error) {
     console.error(error);
@@ -486,9 +798,6 @@ async function sendMessage() {
 
 // ENTER OM TE VERZENDEN
 
-
-
-// ENTER OM TE VERZENDEN
 input.addEventListener("keydown", function(event) {
   if (event.key === "Enter") {
     event.preventDefault();
@@ -497,12 +806,19 @@ input.addEventListener("keydown", function(event) {
 });
 
 // VERZENDKNOP
-send.addEventListener("click", function(event) {
-  event.preventDefault();
+
+send.addEventListener("click", function() {
   sendMessage();
 });
 
+// MICROFOONKNOP
+
+mic.addEventListener("click", function() {
+  speak();
+});
+
 // MICROFOON
+
 function speak() {
   if (!recognition) {
     micStatus.textContent =
@@ -526,6 +842,7 @@ function speak() {
 }
 
 // JARVIS STEM
+
 function speakAnswer(text) {
   if (!("speechSynthesis" in window)) return;
 
@@ -553,3 +870,7 @@ function speakAnswer(text) {
 
   synth.speak(speech);
 }
+</script>
+
+</body>
+</html>
