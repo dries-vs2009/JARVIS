@@ -243,7 +243,6 @@ main {
   padding: 16px;
   box-shadow: 0 0 25px rgba(0,120,220,.2);
 }
-}
 
 h3 {
   color: var(--cyan);
@@ -358,6 +357,86 @@ footer {
   font-size: 10px;
   letter-spacing: 2px;
   padding: 25px 10px;
+}
+
+#agendaPanel select {
+  width: 100%;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #2876a9;
+  background: #08182a;
+  color: white;
+  font-size: 16px;
+}
+
+.agenda-item {
+  background: rgba(1, 9, 20, .8);
+  border: 1px solid #174b75;
+  border-radius: 9px;
+  padding: 12px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.agenda-item strong {
+  color: var(--cyan);
+}
+
+.agenda-item small {
+  display: block;
+  color: #80bfe5;
+  margin-top: 6px;
+}
+
+.agenda-item button {
+  margin: 10px 6px 0 0;
+  font-size: 12px;
+  padding: 9px 12px;
+}
+
+.agenda-item.completed {
+  opacity: .6;
+  border-color: #39e69b;
+}
+
+#agendaPanel select {
+  width: 100%;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #2876a9;
+  background: #08182a;
+  color: white;
+  font-size: 16px;
+}
+
+.agenda-item {
+  background: rgba(1, 9, 20, .8);
+  border: 1px solid #174b75;
+  border-radius: 9px;
+  padding: 12px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.agenda-item strong {
+  color: var(--cyan);
+}
+
+.agenda-item small {
+  display: block;
+  color: #80bfe5;
+  margin-top: 6px;
+}
+
+.agenda-item button {
+  margin: 10px 6px 0 0;
+  font-size: 12px;
+  padding: 9px 12px;
+}
+
+.agenda-item.completed {
+  opacity: .6;
+  border-color: #39e69b;
 }
 
 @media (max-width: 480px) {
@@ -479,6 +558,69 @@ footer {
       Vul je toegangscode in om te beginnen.
     </div>
   </section>
+  
+  <section class="panel" id="agendaPanel">
+    <h3>JARVIS AGENDA CONTROL</h3>
+
+    <form id="agendaForm">
+      <label class="token-label" for="agendaTitle">
+        TITEL
+      </label>
+      <input
+        id="agendaTitle"
+        type="text"
+        maxlength="200"
+        placeholder="Bijvoorbeeld: Huiswerk maken"
+        required
+      >
+
+      <label class="token-label" for="agendaType">
+        TYPE
+      </label>
+      <select id="agendaType">
+        <option value="task">Taak</option>
+        <option value="event">Afspraak</option>
+        <option value="reminder">Herinnering</option>
+      </select>
+
+      <label class="token-label" for="agendaDate">
+        DATUM EN TIJD
+      </label>
+      <input id="agendaDate" type="datetime-local">
+
+      <label class="token-label" for="agendaNotes">
+        EXTRA NOTITIES
+      </label>
+      <input
+        id="agendaNotes"
+        type="text"
+        maxlength="1000"
+        placeholder="Optionele informatie"
+      >
+
+      <button type="submit" style="width:100%;margin-top:12px;">
+        + OPSLAAN IN AGENDA
+      </button>
+    </form>
+
+    <button
+      id="agendaRefresh"
+      type="button"
+      style="width:100%;margin-top:12px;"
+    >
+      ↻ AGENDA VERNIEUWEN
+    </button>
+
+    <div
+      id="agendaStatus"
+      style="color:#80bfe5;font-size:12px;margin-top:12px;"
+    >
+      Vul uw toegangscode in en laad uw agenda.
+    </div>
+
+    <div id="agendaList" style="margin-top:14px;"></div>
+  </section>
+
 </main>
 
 <footer>
@@ -701,6 +843,187 @@ async function workerRequest(action, extra = {}) {
 
   return data;
 }
+
+// =========================
+// JARVIS AGENDA SYSTEEM
+// =========================
+
+const agendaForm = document.getElementById("agendaForm");
+const agendaTitle = document.getElementById("agendaTitle");
+const agendaType = document.getElementById("agendaType");
+const agendaDate = document.getElementById("agendaDate");
+const agendaNotes = document.getElementById("agendaNotes");
+const agendaRefresh = document.getElementById("agendaRefresh");
+const agendaStatus = document.getElementById("agendaStatus");
+const agendaList = document.getElementById("agendaList");
+
+// AGENDA OPHALEN
+
+async function loadAgenda() {
+  agendaStatus.textContent = "Agenda ophalen...";
+  agendaList.textContent = "";
+
+  try {
+    const data = await workerRequest("agenda_list");
+    const items = data.agenda || [];
+
+    if (items.length === 0) {
+      agendaStatus.textContent = "Uw agenda is nog leeg.";
+      return;
+    }
+
+    agendaStatus.textContent =
+      items.length + " agendapunt(en) gevonden.";
+
+    items.forEach(function(item) {
+      const card = document.createElement("div");
+      card.className =
+        "agenda-item" + (item.completed ? " completed" : "");
+
+      const title = document.createElement("strong");
+      title.textContent =
+        "#" + item.id + " · " + item.title;
+
+      const type = document.createElement("small");
+      const types = {
+        task: "Taak",
+        event: "Afspraak",
+        reminder: "Herinnering"
+      };
+
+      type.textContent =
+        types[item.item_type] || item.item_type;
+
+      const date = document.createElement("small");
+      date.textContent = item.due_at
+        ? "Datum: " + new Date(item.due_at).toLocaleString("nl-BE")
+        : "Geen datum ingesteld";
+
+      const status = document.createElement("small");
+      status.textContent = item.completed
+        ? "✓ VOLTOOID"
+        : "● OPEN";
+
+      card.appendChild(title);
+      card.appendChild(type);
+      card.appendChild(date);
+      card.appendChild(status);
+
+      if (item.notes) {
+        const notes = document.createElement("small");
+        notes.textContent = "Notities: " + item.notes;
+        card.appendChild(notes);
+      }
+
+      if (!item.completed) {
+        const completeButton = document.createElement("button");
+        completeButton.type = "button";
+        completeButton.textContent = "✓ VOLTOOI";
+
+        completeButton.addEventListener("click", async function() {
+          try {
+            await workerRequest("agenda_complete", {
+              id: item.id
+            });
+
+            await loadAgenda();
+          } catch(error) {
+            agendaStatus.textContent = error.message;
+          }
+        });
+
+        card.appendChild(completeButton);
+      }
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "VERWIJDER";
+
+      deleteButton.addEventListener("click", async function() {
+        if (!confirm("Wilt u dit agendapunt verwijderen?")) {
+          return;
+        }
+
+        try {
+          await workerRequest("agenda_delete", {
+            id: item.id
+          });
+
+          await loadAgenda();
+        } catch(error) {
+          agendaStatus.textContent = error.message;
+        }
+      });
+
+      card.appendChild(deleteButton);
+      agendaList.appendChild(card);
+    });
+
+  } catch(error) {
+    agendaStatus.textContent =
+      "Agenda niet beschikbaar: " + error.message;
+  }
+}
+
+// AGENDA-ITEM TOEVOEGEN
+
+agendaForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const title = agendaTitle.value.trim();
+
+  if (!title) {
+    agendaStatus.textContent = "Vul een titel in.";
+    return;
+  }
+
+  let dueAt = null;
+
+  if (agendaDate.value) {
+    const parsedDate = new Date(agendaDate.value);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      agendaStatus.textContent = "Ongeldige datum.";
+      return;
+    }
+
+    dueAt = parsedDate.toISOString();
+  }
+
+  const submitButton = agendaForm.querySelector(
+    'button[type="submit"]'
+  );
+
+  submitButton.disabled = true;
+  agendaStatus.textContent = "Agendapunt opslaan...";
+
+  try {
+    await workerRequest("agenda_add", {
+      title: title,
+      item_type: agendaType.value,
+      due_at: dueAt,
+      notes: agendaNotes.value.trim() || null
+    });
+
+    agendaForm.reset();
+
+    agendaStatus.textContent =
+      "Agendapunt succesvol opgeslagen.";
+
+    await loadAgenda();
+
+  } catch(error) {
+    agendaStatus.textContent =
+      "Opslaan mislukt: " + error.message;
+
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+// AGENDA VERNIEUWEN
+
+agendaRefresh.addEventListener("click", loadAgenda);
 
 // CHATBERICHT TOEVOEGEN
 
