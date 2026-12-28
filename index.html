@@ -81,21 +81,29 @@ overflow-wrap:anywhere
 .jarvis{color:#48bdff}
 .user{color:#a4ffc9;text-align:right}
 
-.controls{
-display:flex;
-gap:8px;
-margin-top:15px
-}
-
 input{
+width:100%;
 min-width:0;
-flex:1;
 padding:14px;
 border-radius:10px;
 border:1px solid #2876a9;
 background:#101f32;
 color:white;
 font-size:16px
+}
+
+#token{
+margin-bottom:12px
+}
+
+.controls{
+display:flex;
+gap:8px;
+margin-top:15px
+}
+
+.controls input{
+flex:1
 }
 
 button{
@@ -126,6 +134,13 @@ margin-top:10px;
 min-height:16px
 }
 
+.token-label{
+display:block;
+color:#8abbdc;
+font-size:12px;
+margin:15px 0 7px
+}
+
 footer{
 text-align:center;
 color:#63839f;
@@ -154,18 +169,28 @@ JARVIS: Goede dag. Systemen online. Hoe kan ik helpen?
 </div>
 </div>
 
+<label class="token-label" for="token">
+JARVIS VEILIGE TOEGANGSCODE
+</label>
+<input
+id="token"
+type="password"
+placeholder="Vul je MEMORY_TOKEN in..."
+autocomplete="off"
+>
+
 <div class="controls">
 <input id="message" placeholder="Typ een opdracht...">
 <button id="send" onclick="sendMessage()">➤</button>
 <button id="mic" onclick="speak()">🎙</button>
 </div>
 
-<div id="micStatus">AI-verbinding gereed.</div>
+<div id="micStatus">Vul je toegangscode in om te beginnen.</div>
 
 </main>
 
 <footer>
-JARVIS MOBILE AI · VERSION 3.0
+JARVIS MOBILE AI · VERSION 4.0
 </footer>
 
 <script>
@@ -174,6 +199,7 @@ const WORKER_URL =
 
 const chat = document.getElementById("chat");
 const input = document.getElementById("message");
+const tokenInput = document.getElementById("token");
 const mic = document.getElementById("mic");
 const send = document.getElementById("send");
 const micStatus = document.getElementById("micStatus");
@@ -184,6 +210,9 @@ window.webkitSpeechRecognition;
 
 let recognition = null;
 let listening = false;
+
+// GESPREKSGESCHIEDENIS
+let history = [];
 
 // SPRAAKHERKENNING
 
@@ -238,11 +267,24 @@ function addMessage(text,type) {
 
 async function sendMessage() {
   const text = input.value.trim();
+  const token = tokenInput.value.trim();
 
   if(!text || send.disabled) return;
 
+  if(!token) {
+    micStatus.textContent =
+      "Vul eerst je JARVIS-toegangscode in.";
+    tokenInput.focus();
+    return;
+  }
+
   addMessage("JIJ: " + text,"user");
   input.value = "";
+
+  history.push({
+    role: "user",
+    content: text
+  });
 
   send.disabled = true;
   micStatus.textContent = "JARVIS denkt na...";
@@ -251,21 +293,32 @@ async function sendMessage() {
     const response = await fetch(WORKER_URL, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
       },
       body: JSON.stringify({
-        message: text
+        action: "chat",
+        history: history.slice(-12)
       })
     });
 
     const data = await response.json();
 
     if(!response.ok) {
-      throw new Error(data.error || "AI-verbinding mislukt.");
+      throw new Error(
+        data.error || "AI-verbinding mislukt. Foutcode: " + response.status
+      );
     }
 
     const answer =
       data.answer || "Ik heb geen antwoord ontvangen.";
+
+    history.push({
+      role: "assistant",
+      content: answer
+    });
+
+    history = history.slice(-12);
 
     addMessage("JARVIS: " + answer,"jarvis");
     speakAnswer(answer);
@@ -275,8 +328,11 @@ async function sendMessage() {
   } catch(error) {
     console.error(error);
 
+    // Verwijder het mislukte bericht uit de geschiedenis
+    history.pop();
+
     addMessage(
-      "JARVIS: Sorry, mijn AI-verbinding werkt momenteel niet. Controleer de Worker.",
+      "JARVIS: " + (error.message || "De AI-verbinding is mislukt."),
       "jarvis"
     );
 
@@ -336,4 +392,3 @@ function speakAnswer(text) {
 
 </body>
 </html>
-
