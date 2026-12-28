@@ -486,14 +486,22 @@ async function sendMessage() {
 
 // ENTER OM TE VERZENDEN
 
+
+ // ENTER OM TE VERZENDEN
 input.addEventListener("keydown", function(event) {
   if (event.key === "Enter") {
+    event.preventDefault();
     sendMessage();
   }
 });
 
-// MICROFOON
+// VERZENDKNOP VOOR LAPTOP EN GSM
+send.addEventListener("click", function(event) {
+  event.preventDefault();
+  sendMessage();
+});
 
+// MICROFOON
 function speak() {
   if (!recognition) {
     micStatus.textContent =
@@ -517,9 +525,6 @@ function speak() {
 }
 
 // JARVIS SPREEKT
-
-function speakAnswer(text) {
-  
 function speakAnswer(text) {
   if (!("speechSynthesis" in window)) return;
 
@@ -529,21 +534,16 @@ function speakAnswer(text) {
   const speech = new SpeechSynthesisUtterance(text);
   const voices = synth.getVoices();
 
-  // Zoek eerst een Britse mannenstem
-  let voice =
+  const voice =
     voices.find(v =>
       /en-GB/i.test(v.lang) &&
       /male|daniel|george|arthur/i.test(v.name)
     ) ||
     voices.find(v => /en-GB/i.test(v.lang)) ||
-
-    // Anders een Nederlandse stem
     voices.find(v => /nl-BE/i.test(v.lang)) ||
     voices.find(v => /nl-NL/i.test(v.lang));
 
-  if (voice) {
-    speech.voice = voice;
-  }
+  if (voice) speech.voice = voice;
 
   speech.lang = voice ? voice.lang : "nl-BE";
   speech.rate = 0.88;
@@ -553,69 +553,11 @@ function speakAnswer(text) {
   synth.speak(speech);
 }
 
+
 </script>
 
 </body>
 </html>
-
-
-    addMessage(
-      "JARVIS: " + (error.message || "De AI-verbinding is mislukt."),
-      "jarvis"
-    );
-
-    micStatus.textContent = "Verbindingsfout: " + error.message;
-  } finally {
-    send.disabled = false;
-  }
-}
-
-// ENTER OM TE VERZENDEN
-
-input.addEventListener("keydown", function(event) {
-  if(event.key === "Enter") {
-    sendMessage();
-  }
-});
-
-// MICROFOON
-
-function speak() {
-  if(!recognition) {
-    micStatus.textContent =
-      "Deze browser ondersteunt geen spraakherkenning.";
-    return;
-  }
-
-  if(listening) {
-    recognition.stop();
-    return;
-  }
-
-  micStatus.textContent = "Microfoon wordt gestart...";
-
-  try {
-    recognition.start();
-  } catch(error) {
-    micStatus.textContent =
-      "Kon microfoon niet starten. Probeer opnieuw.";
-  }
-}
-
-// JARVIS SPREEKT
-
-function speakAnswer(text) {
-  if(!("speechSynthesis" in window)) return;
-
-  window.speechSynthesis.cancel();
-
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "nl-BE";
-  speech.rate = 1;
-  speech.pitch = 0.9;
-
-  window.speechSynthesis.speak(speech);
-}
 </script>
 
 </body>
