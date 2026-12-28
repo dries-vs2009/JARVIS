@@ -410,6 +410,22 @@ footer {
   </div>
 </section>
 
+<section class="panel" id="weatherPanel" style="max-width:650px;margin:15px auto;padding:16px;">
+  <h3>LIVE WEATHER INTELLIGENCE</h3>
+
+  <div id="weatherLocation" style="color:#80bfe5;margin-bottom:12px;">
+    Locatie nog niet ingesteld
+  </div>
+
+  <div id="weatherResult" style="color:#70eaff;font-size:14px;line-height:2;">
+    Geef JARVIS toestemming om het lokale weer op te halen.
+  </div>
+
+  <button id="locationButton" type="button" style="width:100%;margin-top:14px;">
+    📍 LOCATIE TOESTAAN
+  </button>
+</section>
+
 <div class="reactor-area">
   <div class="ring ring-three">
     <div class="orbit-dot"></div>
@@ -483,6 +499,136 @@ const Recognition =
 let recognition = null;
 let listening = false;
 let history = [];
+
+// JARVIS LIVE WEATHER
+
+const locationButton =
+  document.getElementById("locationButton");
+
+const weatherLocation =
+  document.getElementById("weatherLocation");
+
+const weatherResult =
+  document.getElementById("weatherResult");
+
+function getWeatherDescription(code) {
+  const descriptions = {
+    0: "Zonnig",
+    1: "Overwegend zonnig",
+    2: "Gedeeltelijk bewolkt",
+    3: "Bewolkt",
+    45: "Mistig",
+    48: "Aanvriezende mist",
+    51: "Lichte motregen",
+    53: "Motregen",
+    55: "Zware motregen",
+    61: "Lichte regen",
+    63: "Regen",
+    65: "Zware regen",
+    71: "Lichte sneeuw",
+    73: "Sneeuw",
+    75: "Zware sneeuw",
+    80: "Regenbuien",
+    81: "Regenbuien",
+    82: "Zware regenbuien",
+    95: "Onweer",
+    96: "Onweer met hagel",
+    99: "Zwaar onweer"
+  };
+
+  return descriptions[code] || "Onbekende omstandigheden";
+}
+
+async function loadWeather(latitude, longitude) {
+  weatherResult.textContent = "Weergegevens ophalen...";
+
+  try {
+    const url =
+      "https://api.open-meteo.com/v1/forecast" +
+      "?latitude=" + latitude +
+      "&longitude=" + longitude +
+      "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
+      "&timezone=auto";
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Weerdienst niet bereikbaar.");
+    }
+
+    const data = await response.json();
+    const current = data.current;
+
+    weatherLocation.textContent =
+      "📍 Lokale weersinformatie";
+
+    weatherResult.innerHTML = "";
+
+    const details = [
+      "🌡 Temperatuur: " + current.temperature_2m + " °C",
+      "🌤 Weer: " + getWeatherDescription(current.weather_code),
+      "💧 Luchtvochtigheid: " + current.relative_humidity_2m + "%",
+      "🌬 Windsnelheid: " + current.wind_speed_10m + " km/u",
+      "🌡 Gevoelstemperatuur: " + current.apparent_temperature + " °C"
+    ];
+
+    details.forEach(function(detail) {
+      const line = document.createElement("div");
+      line.textContent = detail;
+      weatherResult.appendChild(line);
+    });
+
+    const updated = document.createElement("div");
+    updated.style.color = "#739cba";
+    updated.style.fontSize = "11px";
+    updated.textContent =
+      "Laatst bijgewerkt: " +
+      new Date(current.time).toLocaleTimeString("nl-BE");
+
+    weatherResult.appendChild(updated);
+
+  } catch(error) {
+    weatherResult.textContent =
+      "Weer ophalen mislukt: " + error.message;
+  }
+}
+
+locationButton.addEventListener("click", function() {
+  if (!navigator.geolocation) {
+    weatherResult.textContent =
+      "Locatie wordt niet ondersteund door deze browser.";
+    return;
+  }
+
+  locationButton.disabled = true;
+  locationButton.textContent = "LOCATIE OPHALEN...";
+
+  navigator.geolocation.getCurrentPosition(
+    async function(position) {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      await loadWeather(latitude, longitude);
+
+      locationButton.disabled = false;
+      locationButton.textContent = "↻ WEER VERNIEUWEN";
+    },
+
+    function(error) {
+      weatherResult.textContent =
+        "Locatie niet beschikbaar. Controleer je browsertoestemming.";
+
+      locationButton.disabled = false;
+      locationButton.textContent = "📍 OPNIEUW PROBEREN";
+    },
+
+    {
+      enableHighAccuracy: false,
+      timeout: 15000,
+      maximumAge: 600000
+    }
+  );
+});
 
 // KLOK EN DATUM
 
