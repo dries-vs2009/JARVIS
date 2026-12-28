@@ -229,12 +229,20 @@ main {
 }
 
 .panel {
-  background: var(--panel);
-  border: 1px solid rgba(57,186,255,.35);
+  display: block;
+  visibility: visible;
+  opacity: 1;
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 650px;
+  margin: 15px auto;
+  background: rgba(8, 25, 45, 0.95);
+  border: 1px solid rgba(57,186,255,.6);
   border-radius: 14px;
   padding: 16px;
-  box-shadow: 0 0 25px rgba(0,120,220,.12);
-  backdrop-filter: blur(8px);
+  box-shadow: 0 0 25px rgba(0,120,220,.2);
+}
 }
 
 h3 {
