@@ -665,6 +665,37 @@ async function handleMemoryCommand(text) {
   return false;
 }
 
+// JARVIS ONTWERPERSMODUS
+
+let designerMode = false;
+
+function checkDesignerCodeword(text) {
+  const normalized = text
+    .toLowerCase()
+    .replace(/[.,!?]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const codewords = [
+    "jarvis ik ben jouw ontwerper",
+    "ik ben jouw ontwerper"
+  ];
+
+  if (codewords.includes(normalized)) {
+    designerMode = true;
+
+    const answer =
+      "Welkom terug, meneer. Mijn systemen staan tot uw beschikking.";
+
+    addMessage("JARVIS: " + answer, "jarvis");
+    speakAnswer(answer);
+
+    return true;
+  }
+
+  return false;
+}
+
 // SPRAAKHERKENNING
 
 if (Recognition) {
@@ -720,8 +751,14 @@ async function sendMessage() {
     return;
   }
 
-  addMessage("JIJ: " + text, "user");
-  input.value = "";
+addMessage("JIJ: " + text, "user");
+input.value = "";
+
+if (checkDesignerCodeword(text)) {
+  send.disabled = false;
+  micStatus.textContent = "ONTWERPERSMODUS ACTIEF · WELKOM TERUG, MENEER.";
+  return;
+}
 
   send.disabled = true;
   micStatus.textContent = "JARVIS denkt na...";
