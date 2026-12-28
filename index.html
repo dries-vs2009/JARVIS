@@ -64,7 +64,7 @@ margin:auto
 }
 
 #chat{
-height:280px;
+height:300px;
 overflow-y:auto;
 background:#0c192a;
 border:1px solid #174b75;
@@ -92,9 +92,7 @@ color:white;
 font-size:16px
 }
 
-#token{
-margin-bottom:12px
-}
+#token{margin-bottom:12px}
 
 .controls{
 display:flex;
@@ -102,9 +100,7 @@ gap:8px;
 margin-top:15px
 }
 
-.controls input{
-flex:1
-}
+.controls input{flex:1}
 
 button{
 background:#087cbd;
@@ -172,6 +168,7 @@ JARVIS: Goede dag. Systemen online. Hoe kan ik helpen?
 <label class="token-label" for="token">
 JARVIS VEILIGE TOEGANGSCODE
 </label>
+
 <input
 id="token"
 type="password"
@@ -190,7 +187,7 @@ autocomplete="off"
 </main>
 
 <footer>
-JARVIS MOBILE AI · VERSION 4.0
+JARVIS MOBILE AI · VERSION 5.0 · MEMORY SYSTEM
 </footer>
 
 <script>
@@ -210,9 +207,157 @@ window.webkitSpeechRecognition;
 
 let recognition = null;
 let listening = false;
-
-// GESPREKSGESCHIEDENIS
 let history = [];
+
+// ALGEMENE WORKER-VERBINDING
+
+async function workerRequest(action, extra = {}) {
+  const token = tokenInput.value.trim();
+
+  if (!token) {
+    throw new Error("Vul eerst je toegangscode in.");
+  }
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    body: JSON.stringify({
+      action,
+      ...extra
+    })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Worker-fout: " + response.status
+    );
+  }
+
+  return data;
+}
+
+// CHATBERICHT TOEVOEGEN
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// HERINNERING OPSLAAN
+
+async function rememberMemory(memory) {
+  const data = await workerRequest("remember", {
+    memory: memory,
+    category: "note"
+  });
+
+  return data;
+}
+
+// HERINNERINGEN TONEN
+
+async function showMemories() {
+  const data = await workerRequest("list");
+  const memories = data.memories || [];
+
+  if (memories.length === 0) {
+    addMessage(
+      "JARVIS: Mijn geheugen is nog leeg.",
+      "jarvis"
+    );
+    return;
+  }
+
+  addMessage(
+    "JARVIS: Dit zijn mijn opgeslagen herinneringen:",
+    "jarvis"
+  );
+
+  memories.forEach(item => {
+    addMessage(
+      "ID " + item.id + " · " +
+      item.memory + " (" + item.category + ")",
+      "jarvis"
+    );
+  });
+}
+
+// HERINNERING VERWIJDEREN
+
+async function forgetMemory(id) {
+  const data = await workerRequest("forget", {
+    id: Number(id)
+  });
+
+  if (data.deleted > 0) {
+    addMessage(
+      "JARVIS: Herinnering " + id + " is verwijderd.",
+      "jarvis"
+    );
+  } else {
+    addMessage(
+      "JARVIS: Ik heb geen herinnering met ID " + id + " gevonden.",
+      "jarvis"
+    );
+  }
+}
+
+// GEHEUGENOPDRACHTEN HERKENNEN
+
+async function handleMemoryCommand(text) {
+  let match;
+
+  // Voorbeeld: Onthoud dat mijn favoriete kleur blauw is.
+  match = text.match(/^onthoud(?:\s+dat)?\s*[:,-]?\s*(.+)$/i);
+
+  if (match) {
+    const memory = match[1].trim();
+
+    if (!memory) return false;
+
+    if (memory.length > 500) {
+      throw new Error(
+        "Een herinnering mag maximaal 500 tekens bevatten."
+      );
+    }
+
+    await rememberMemory(memory);
+
+    addMessage(
+      "JARVIS: Ik heb dit opgeslagen in mijn geheugen: " + memory,
+      "jarvis"
+    );
+
+    return true;
+  }
+
+  // Voorbeeld: Toon mijn herinneringen.
+  if (
+    /^(toon|laat zien|bekijk)\s+(mijn\s+)?(herinneringen|geheugen)$/i.test(text) ||
+    /^wat\s+weet\s+je\s+nog\??$/i.test(text)
+  ) {
+    await showMemories();
+    return true;
+  }
+
+  // Voorbeeld: Vergeet herinnering 3.
+  match = text.match(/^vergeet\s+(?:herinnering\s+)?(\d+)$/i);
+
+  if (match) {
+    await forgetMemory(match[1]);
+    return true;
+  }
+
+  return false;
+}
 
 // SPRAAKHERKENNING
 
@@ -243,7 +388,7 @@ if (Recognition) {
     listening = false;
     mic.classList.remove("listening");
 
-    if(micStatus.textContent === "JARVIS luistert..."){
+    if (micStatus.textContent === "JARVIS luistert...") {
       micStatus.textContent = "Microfoon gereed.";
     }
   };
@@ -253,62 +398,53 @@ if (Recognition) {
     "Spraakherkenning niet ondersteund.";
 }
 
-// CHATBERICHT TOEVOEGEN
-
-function addMessage(text,type) {
-  const div = document.createElement("div");
-  div.className = "message " + type;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-}
-
-// VERBINDING MET AI
+// CHAT EN GEHEUGEN
 
 async function sendMessage() {
   const text = input.value.trim();
-  const token = tokenInput.value.trim();
 
-  if(!text || send.disabled) return;
+  if (!text || send.disabled) return;
 
-  if(!token) {
+  if (!tokenInput.value.trim()) {
     micStatus.textContent =
       "Vul eerst je JARVIS-toegangscode in.";
     tokenInput.focus();
     return;
   }
 
-  addMessage("JIJ: " + text,"user");
+  addMessage("JIJ: " + text, "user");
   input.value = "";
-
-  history.push({
-    role: "user",
-    content: text
-  });
 
   send.disabled = true;
   micStatus.textContent = "JARVIS denkt na...";
 
   try {
-    const response = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + token
-      },
-      body: JSON.stringify({
-        action: "chat",
-        history: history.slice(-12)
-      })
+    const memoryHandled = await handleMemoryCommand(text);
+
+    if (memoryHandled) {
+      history.push({
+        role: "user",
+        content: text
+      });
+
+      history.push({
+        role: "assistant",
+        content: "De geheugenopdracht is uitgevoerd."
+      });
+
+      history = history.slice(-12);
+      micStatus.textContent = "JARVIS online · Geheugen actief.";
+      return;
+    }
+
+    history.push({
+      role: "user",
+      content: text
     });
 
-    const data = await response.json();
-
-    if(!response.ok) {
-      throw new Error(
-        data.error || "AI-verbinding mislukt. Foutcode: " + response.status
-      );
-    }
+    const data = await workerRequest("chat", {
+      history: history.slice(-12)
+    });
 
     const answer =
       data.answer || "Ik heb geen antwoord ontvangen.";
@@ -320,16 +456,85 @@ async function sendMessage() {
 
     history = history.slice(-12);
 
-    addMessage("JARVIS: " + answer,"jarvis");
+    addMessage("JARVIS: " + answer, "jarvis");
     speakAnswer(answer);
 
-    micStatus.textContent = "JARVIS online.";
+    micStatus.textContent = "JARVIS online · Geheugen actief.";
 
   } catch(error) {
     console.error(error);
 
-    // Verwijder het mislukte bericht uit de geschiedenis
-    history.pop();
+    if (
+      history.length > 0 &&
+      history[history.length - 1].role === "user"
+    ) {
+      history.pop();
+    }
+
+    addMessage(
+      "JARVIS: " + (error.message || "Er ging iets mis."),
+      "jarvis"
+    );
+
+    micStatus.textContent =
+      "Verbindingsfout: " + error.message;
+
+  } finally {
+    send.disabled = false;
+  }
+}
+
+// ENTER OM TE VERZENDEN
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    sendMessage();
+  }
+});
+
+// MICROFOON
+
+function speak() {
+  if (!recognition) {
+    micStatus.textContent =
+      "Deze browser ondersteunt geen spraakherkenning.";
+    return;
+  }
+
+  if (listening) {
+    recognition.stop();
+    return;
+  }
+
+  micStatus.textContent = "Microfoon wordt gestart...";
+
+  try {
+    recognition.start();
+  } catch(error) {
+    micStatus.textContent =
+      "Kon microfoon niet starten. Probeer opnieuw.";
+  }
+}
+
+// JARVIS SPREEKT
+
+function speakAnswer(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "nl-BE";
+  speech.rate = 1;
+  speech.pitch = 0.9;
+
+  window.speechSynthesis.speak(speech);
+}
+</script>
+
+</body>
+</html>
+
 
     addMessage(
       "JARVIS: " + (error.message || "De AI-verbinding is mislukt."),
