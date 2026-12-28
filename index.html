@@ -487,7 +487,8 @@ async function sendMessage() {
 // ENTER OM TE VERZENDEN
 
 
- // ENTER OM TE VERZENDEN
+
+// ENTER OM TE VERZENDEN
 input.addEventListener("keydown", function(event) {
   if (event.key === "Enter") {
     event.preventDefault();
@@ -495,7 +496,7 @@ input.addEventListener("keydown", function(event) {
   }
 });
 
-// VERZENDKNOP VOOR LAPTOP EN GSM
+// VERZENDKNOP
 send.addEventListener("click", function(event) {
   event.preventDefault();
   sendMessage();
@@ -524,7 +525,7 @@ function speak() {
   }
 }
 
-// JARVIS SPREEKT
+// JARVIS STEM
 function speakAnswer(text) {
   if (!("speechSynthesis" in window)) return;
 
@@ -535,30 +536,20 @@ function speakAnswer(text) {
   const voices = synth.getVoices();
 
   const voice =
-    voices.find(v =>
-      /en-GB/i.test(v.lang) &&
-      /male|daniel|george|arthur/i.test(v.name)
-    ) ||
-    voices.find(v => /en-GB/i.test(v.lang)) ||
     voices.find(v => /nl-BE/i.test(v.lang)) ||
-    voices.find(v => /nl-NL/i.test(v.lang));
+    voices.find(v => /nl-NL/i.test(v.lang)) ||
+    voices.find(v => /en-GB/i.test(v.lang));
 
-  if (voice) speech.voice = voice;
+  if (voice) {
+    speech.voice = voice;
+    speech.lang = voice.lang;
+  } else {
+    speech.lang = "nl-BE";
+  }
 
-  speech.lang = voice ? voice.lang : "nl-BE";
   speech.rate = 0.88;
   speech.pitch = 0.85;
   speech.volume = 1;
 
   synth.speak(speech);
 }
-
-
-</script>
-
-</body>
-</html>
-</script>
-
-</body>
-</html>
