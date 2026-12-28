@@ -519,17 +519,40 @@ function speak() {
 // JARVIS SPREEKT
 
 function speakAnswer(text) {
+  
+function speakAnswer(text) {
   if (!("speechSynthesis" in window)) return;
 
-  window.speechSynthesis.cancel();
+  const synth = window.speechSynthesis;
+  synth.cancel();
 
   const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "nl-BE";
-  speech.rate = 1;
-  speech.pitch = 0.9;
+  const voices = synth.getVoices();
 
-  window.speechSynthesis.speak(speech);
+  // Zoek eerst een Britse mannenstem
+  let voice =
+    voices.find(v =>
+      /en-GB/i.test(v.lang) &&
+      /male|daniel|george|arthur/i.test(v.name)
+    ) ||
+    voices.find(v => /en-GB/i.test(v.lang)) ||
+
+    // Anders een Nederlandse stem
+    voices.find(v => /nl-BE/i.test(v.lang)) ||
+    voices.find(v => /nl-NL/i.test(v.lang));
+
+  if (voice) {
+    speech.voice = voice;
+  }
+
+  speech.lang = voice ? voice.lang : "nl-BE";
+  speech.rate = 0.88;
+  speech.pitch = 0.85;
+  speech.volume = 1;
+
+  synth.speak(speech);
 }
+
 </script>
 
 </body>
