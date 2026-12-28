@@ -5,1386 +5,263 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#030914">
-<title>J.A.R.V.I.S. AI</title>
-
+<title>J.A.R.V.I.S. — Holographic Dashboard</title>
 <style>
-* {
-  box-sizing: border-box;
+:root{--cyan:#70eaff;--blue:#39baff;--glass:rgba(7,25,44,.78);--line:rgba(87,207,255,.48);--muted:#8dbbd6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 38%,#102d49 0%,#061426 42%,#020711 100%);color:#eaf6ff;font-family:Arial,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:linear-gradient(rgba(40,150,220,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(40,150,220,.15) 1px,transparent 1px);background-size:36px 36px}
+.topbar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(57,186,255,.25);background:rgba(2,10,20,.55);backdrop-filter:blur(12px)}
+.brand{font-weight:bold;letter-spacing:5px;color:var(--cyan);text-shadow:0 0 14px #168cff}.sub{font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:4px}
+.status{font-size:10px;letter-spacing:1px;color:#39e69b}
+.toolbar{display:flex;gap:8px;align-items:center}
+button{border:1px solid #38baff;border-radius:9px;padding:9px 12px;background:#087cbd;color:white;font-size:12px;cursor:pointer}
+button:hover{background:#119fe9}button:disabled{opacity:.5;cursor:wait}
+#board{position:relative;z-index:1;max-width:1400px;min-height:1080px;margin:auto;overflow:hidden}
+.core{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(54vw,570px);height:min(54vw,570px);display:grid;place-items:center;pointer-events:none;opacity:.78}
+.core:before,.core:after{content:"";position:absolute;border:1px solid rgba(75,203,255,.24);border-radius:50%;inset:7%;box-shadow:0 0 45px rgba(22,140,255,.12),inset 0 0 40px rgba(22,140,255,.08)}
+.core:after{inset:18%;border-color:rgba(75,203,255,.18)}
+.core svg{width:55%;height:55%;filter:drop-shadow(0 0 22px rgba(57,186,255,.75))}
+.core-label{position:absolute;bottom:13%;font-size:10px;letter-spacing:5px;color:rgba(112,234,255,.55)}
+.widget{position:absolute;width:330px;max-width:calc(100vw - 24px);background:linear-gradient(145deg,rgba(14,48,75,.78),rgba(4,17,31,.82));border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 35px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(15px);overflow:hidden}
+.widget-head{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid rgba(87,207,255,.2);color:var(--cyan);font-size:11px;letter-spacing:1.6px;font-weight:bold;cursor:grab;touch-action:none;user-select:none}
+.widget-head:active{cursor:grabbing}.drag-hint{font-size:9px;color:#679bb9;letter-spacing:0;font-weight:normal}
+.widget-body{padding:13px}.widget p{margin:5px 0;color:#b9d8e9;font-size:12px;line-height:1.5}
+#chat{height:185px;overflow:auto;background:rgba(1,9,20,.45);border:1px solid rgba(60,144,190,.28);border-radius:9px;padding:10px}
+.message{font-size:13px;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}.jarvis{color:#70d5ff}.user{color:#a4ffc9;text-align:right}
+input,select{width:100%;min-width:0;padding:10px;border-radius:8px;border:1px solid #2876a9;background:#08182a;color:white;font-size:14px;margin:5px 0;outline:none}
+input:focus,select:focus{border-color:var(--cyan)}
+label{display:block;color:#8abbdc;font-size:10px;letter-spacing:1px;margin-top:8px}
+.controls{display:flex;gap:6px;align-items:center}.controls input{flex:1}.controls button{padding:10px 12px}
+.small-status{font-size:11px;color:#80bfe5;min-height:16px;margin-top:8px;overflow-wrap:anywhere}
+.agenda-item{background:rgba(1,9,20,.55);border:1px solid #174b75;border-radius:8px;padding:9px;margin-top:8px;overflow-wrap:anywhere;font-size:12px}
+.agenda-item strong{color:var(--cyan)}.agenda-item small{display:block;color:#9ac4dc;margin-top:5px}.agenda-item.completed{opacity:.6;border-color:#39e69b}
+.agenda-item button{margin:8px 5px 0 0;padding:7px 9px;font-size:10px}
+.metric{font-size:26px;color:var(--cyan);font-weight:bold;text-shadow:0 0 12px #168cff}.muted{color:var(--muted);font-size:11px}
+.widget button.full{width:100%;margin-top:7px}
+#mic.listening{background:#c83252}
+#memoryOutput{max-height:150px;overflow:auto}
+body.editing .widget{border-style:dashed}
+footer{position:relative;z-index:2;text-align:center;padding:15px;color:#547e9a;font-size:9px;letter-spacing:2px}
+@media(max-width:700px){
+ .topbar{padding:10px;align-items:flex-start}.brand{font-size:14px;letter-spacing:3px}.sub{font-size:8px}
+ .toolbar{flex-direction:column;align-items:stretch}.toolbar button{font-size:10px;padding:8px}
+ #board{min-height:1780px}
+ .core{width:300px;height:300px;top:48%;opacity:.48}
+ .widget{width:calc(50% - 9px);max-width:none}
+ .widget-body{padding:9px}.widget-head{padding:9px;font-size:9px}
+ #chat{height:170px}.widget p{font-size:11px}
+ input,select{font-size:16px;padding:9px}
 }
-
-:root {
-  --blue: #39baff;
-  --cyan: #70eaff;
-  --dark: #030914;
-  --panel: rgba(8, 25, 45, 0.88);
-  --green: #39e69b;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 50% 25%, #102c4a 0%, #061426 38%, #020711 100%);
-  color: #eaf6ff;
-  font-family: Arial, sans-serif;
-  overflow-x: hidden;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: .18;
-  background-image:
-    linear-gradient(rgba(40,150,220,.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(40,150,220,.12) 1px, transparent 1px);
-  background-size: 35px 35px;
-  mask-image: linear-gradient(to bottom, black, transparent);
-}
-
-header {
-  position: relative;
-  text-align: center;
-  padding: 22px 12px 12px;
-  border-bottom: 1px solid rgba(57,186,255,.25);
-}
-
-h1 {
-  margin: 0;
-  color: var(--blue);
-  letter-spacing: 7px;
-  font-size: 30px;
-  text-shadow: 0 0 18px #168cff;
-}
-
-.subtitle {
-  color: #80bfe5;
-  font-size: 10px;
-  letter-spacing: 4px;
-  margin-top: 7px;
-}
-
-.status {
-  margin-top: 12px;
-  color: var(--green);
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-.dashboard {
-  max-width: 900px;
-  margin: auto;
-  padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  color: #8bc9ed;
-  font-size: 12px;
-}
-
-.clock {
-  color: var(--cyan);
-  font-size: 18px;
-  font-weight: bold;
-  letter-spacing: 2px;
-}
-
-.date {
-  margin-top: 4px;
-  color: #739cba;
-  font-size: 11px;
-}
-
-.indicators {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.indicator {
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #a4cce5;
-}
-
-.dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 9px var(--green);
-}
-
-.dot.off {
-  background: #e5a83b;
-  box-shadow: 0 0 8px #e5a83b;
-}
-
-.reactor-area {
-  position: relative;
-  width: 260px;
-  height: 260px;
-  margin: 20px auto 25px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.reactor {
-  position: relative;
-  width: 145px;
-  height: 145px;
-  border-radius: 50%;
-  border: 2px solid var(--cyan);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: radial-gradient(circle, #164c78 0%, #071b31 55%, #020914 100%);
-  box-shadow:
-    0 0 20px #168cff,
-    0 0 55px rgba(22,140,255,.7),
-    inset 0 0 30px #168cff;
-  animation: reactorPulse 3s ease-in-out infinite;
-  z-index: 2;
-}
-
-.reactor span {
-  color: white;
-  font-size: 55px;
-  font-weight: bold;
-  text-shadow: 0 0 20px var(--cyan);
-}
-
-.ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  border-top-color: var(--cyan);
-  border-bottom-color: #168cff;
-  box-shadow: 0 0 12px rgba(40,170,255,.6);
-}
-
-.ring-one {
-  width: 190px;
-  height: 190px;
-  animation: rotate 8s linear infinite;
-}
-
-.ring-two {
-  width: 225px;
-  height: 225px;
-  border-top-color: #168cff;
-  border-bottom-color: var(--cyan);
-  animation: rotateBack 12s linear infinite;
-}
-
-.ring-three {
-  width: 255px;
-  height: 255px;
-  border-left-color: rgba(57,186,255,.6);
-  border-right-color: rgba(57,186,255,.6);
-  animation: rotate 18s linear infinite;
-}
-
-.orbit-dot {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 0 15px var(--cyan);
-  top: 3px;
-  left: 50%;
-}
-
-@keyframes rotate {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes rotateBack {
-  to { transform: rotate(-360deg); }
-}
-
-@keyframes reactorPulse {
-  50% {
-    box-shadow:
-      0 0 35px #168cff,
-      0 0 75px rgba(22,140,255,.8),
-      inset 0 0 45px #168cff;
-  }
-}
-
-main {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 650px;
-  margin: auto;
-  padding: 15px;
-}
-
-.panel {
-  display: block;
-  visibility: visible;
-  opacity: 1;
-  position: relative;
-  z-index: 5;
-  width: 100%;
-  max-width: 650px;
-  margin: 15px auto;
-  background: rgba(8, 25, 45, 0.95);
-  border: 1px solid rgba(57,186,255,.6);
-  border-radius: 14px;
-  padding: 16px;
-  box-shadow: 0 0 25px rgba(0,120,220,.2);
-}
-
-h3 {
-  color: var(--cyan);
-  font-size: 14px;
-  letter-spacing: 2px;
-  margin: 0 0 14px;
-}
-
-#chat {
-  height: 260px;
-  overflow-y: auto;
-  background: rgba(1,9,20,.75);
-  border: 1px solid #174b75;
-  border-radius: 10px;
-  padding: 14px;
-  scroll-behavior: smooth;
-}
-
-.message {
-  margin: 12px 0;
-  line-height: 1.55;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.jarvis {
-  color: #48bdff;
-}
-
-.user {
-  color: #a4ffc9;
-  text-align: right;
-}
-
-.token-label {
-  display: block;
-  color: #8abbdc;
-  font-size: 11px;
-  letter-spacing: 1px;
-  margin: 18px 0 8px;
-}
-
-input {
-  width: 100%;
-  min-width: 0;
-  padding: 14px;
-  border-radius: 9px;
-  border: 1px solid #2876a9;
-  background: #08182a;
-  color: white;
-  font-size: 16px;
-  outline: none;
-}
-
-input:focus {
-  border-color: var(--cyan);
-  box-shadow: 0 0 12px rgba(57,186,255,.2);
-}
-
-#token {
-  margin-bottom: 12px;
-}
-
-.controls {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.controls input {
-  flex: 1;
-}
-
-button {
-  background: #087cbd;
-  color: white;
-  border: 1px solid #38baff;
-  border-radius: 9px;
-  padding: 12px 16px;
-  font-size: 16px;
-  cursor: pointer;
-  transition: .2s;
-}
-
-button:hover {
-  background: #119fe9;
-  box-shadow: 0 0 14px #168cff;
-}
-
-button:disabled {
-  opacity: .5;
-  cursor: wait;
-}
-
-#mic.listening {
-  background: #d93655;
-  box-shadow: 0 0 15px #d93655;
-}
-
-#micStatus {
-  text-align: center;
-  color: #48bdff;
-  font-size: 11px;
-  margin-top: 12px;
-  min-height: 16px;
-  overflow-wrap: anywhere;
-}
-
-footer {
-  text-align: center;
-  color: #63839f;
-  font-size: 10px;
-  letter-spacing: 2px;
-  padding: 25px 10px;
-}
-
-#agendaPanel select {
-  width: 100%;
-  padding: 14px;
-  border-radius: 9px;
-  border: 1px solid #2876a9;
-  background: #08182a;
-  color: white;
-  font-size: 16px;
-}
-
-.agenda-item {
-  background: rgba(1, 9, 20, .8);
-  border: 1px solid #174b75;
-  border-radius: 9px;
-  padding: 12px;
-  margin-top: 10px;
-  overflow-wrap: anywhere;
-}
-
-.agenda-item strong {
-  color: var(--cyan);
-}
-
-.agenda-item small {
-  display: block;
-  color: #80bfe5;
-  margin-top: 6px;
-}
-
-.agenda-item button {
-  margin: 10px 6px 0 0;
-  font-size: 12px;
-  padding: 9px 12px;
-}
-
-.agenda-item.completed {
-  opacity: .6;
-  border-color: #39e69b;
-}
-
-#agendaPanel select {
-  width: 100%;
-  padding: 14px;
-  border-radius: 9px;
-  border: 1px solid #2876a9;
-  background: #08182a;
-  color: white;
-  font-size: 16px;
-}
-
-.agenda-item {
-  background: rgba(1, 9, 20, .8);
-  border: 1px solid #174b75;
-  border-radius: 9px;
-  padding: 12px;
-  margin-top: 10px;
-  overflow-wrap: anywhere;
-}
-
-.agenda-item strong {
-  color: var(--cyan);
-}
-
-.agenda-item small {
-  display: block;
-  color: #80bfe5;
-  margin-top: 6px;
-}
-
-.agenda-item button {
-  margin: 10px 6px 0 0;
-  font-size: 12px;
-  padding: 9px 12px;
-}
-
-.agenda-item.completed {
-  opacity: .6;
-  border-color: #39e69b;
-}
-
-@media (max-width: 480px) {
-  h1 {
-    font-size: 25px;
-  }
-
-  .reactor-area {
-    transform: scale(.88);
-    margin-top: 5px;
-    margin-bottom: 5px;
-  }
-
-  .dashboard {
-    justify-content: center;
-    text-align: center;
-  }
-
-  .indicators {
-    justify-content: center;
-  }
-
-  #chat {
-    height: 240px;
-  }
-
-  .controls button {
-    padding: 12px;
-  }
-}
+@media(max-width:390px){.widget{width:calc(50% - 8px)}.widget-head{letter-spacing:.7px}}
 </style>
 </head>
-
 <body>
-
-<header>
-  <h1>J.A.R.V.I.S.</h1>
-  <div class="subtitle">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
-  <div class="status">● SYSTEM ONLINE</div>
+<header class="topbar">
+  <div><div class="brand">J.A.R.V.I.S.</div><div class="sub">PERSONAL INTELLIGENCE SYSTEM</div></div>
+  <div class="toolbar"><span class="status">● SYSTEM ONLINE</span><button id="editToggle">INDELING AANPASSEN</button><button id="resetLayout">RESET INDELING</button></div>
 </header>
 
-<section class="dashboard">
-  <div>
-    <div class="clock" id="clock">00:00:00</div>
-    <div class="date" id="date">Datum laden...</div>
+<main id="board">
+  <div class="core" aria-hidden="true">
+    <svg viewBox="0 0 300 300" role="img">
+      <defs><radialGradient id="glow"><stop stop-color="#6ceaff" stop-opacity=".85"/><stop offset=".48" stop-color="#168cff" stop-opacity=".22"/><stop offset="1" stop-color="#061426" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="150" cy="150" r="142" fill="url(#glow)"/>
+      <circle cx="150" cy="150" r="112" fill="none" stroke="#55dfff" stroke-opacity=".65" stroke-width="2"/>
+      <circle cx="150" cy="150" r="94" fill="none" stroke="#168cff" stroke-opacity=".7" stroke-width="1"/>
+      <path d="M150 37 L150 263 M37 150 L263 150 M70 70 L230 230 M230 70 L70 230" stroke="#55dfff" stroke-opacity=".2"/>
+      <text x="150" y="177" text-anchor="middle" font-size="100" font-family="Arial" font-weight="bold" fill="#d9faff" stroke="#39baff" stroke-width="1">J</text>
+    </svg>
+    <div class="core-label">HOLOGRAPHIC CORE</div>
   </div>
 
-  <div class="indicators">
-    <div class="indicator">
-      <span class="dot" id="aiDot"></span>AI
-    </div>
-    <div class="indicator">
-      <span class="dot off" id="memoryDot"></span>MEMORY
-    </div>
-    <div class="indicator">
-      <span class="dot off" id="micDot"></span>MIC
-    </div>
-  </div>
-</section>
-
-<section class="panel" id="weatherPanel" style="max-width:650px;margin:15px auto;padding:16px;">
-  <h3>LIVE WEATHER INTELLIGENCE</h3>
-
-  <div id="weatherLocation" style="color:#80bfe5;margin-bottom:12px;">
-    Locatie nog niet ingesteld
-  </div>
-
-  <div id="weatherResult" style="color:#70eaff;font-size:14px;line-height:2;">
-    Geef JARVIS toestemming om het lokale weer op te halen.
-  </div>
-
-  <button id="locationButton" type="button" style="width:100%;margin-top:14px;">
-    📍 LOCATIE TOESTAAN
-  </button>
-</section>
-
-<div class="reactor-area">
-  <div class="ring ring-three">
-    <div class="orbit-dot"></div>
-  </div>
-  <div class="ring ring-two"></div>
-  <div class="ring ring-one"></div>
-  <div class="reactor">
-    <span>J</span>
-  </div>
-</div>
-
-<main>
-  <section class="panel">
-    <h3>AI COMMUNICATION</h3>
-
-    <div id="chat">
-      <div class="message jarvis">
-        JARVIS: Goede dag. Systemen online. Hoe kan ik helpen?
-      </div>
-    </div>
-
-    <label class="token-label" for="token">
-      JARVIS VEILIGE TOEGANGSCODE
-    </label>
-
-    <input
-      id="token"
-      type="password"
-      placeholder="Vul je MEMORY_TOKEN in..."
-      autocomplete="off"
-    >
-
-    <div class="controls">
-      <input
-        id="message"
-        placeholder="Typ een opdracht..."
-      >
-      <button id="send" type="button">➤</button>
-      <button id="mic" type="button">🎙</button>
-    </div>
-
-    <div id="micStatus">
-      Vul je toegangscode in om te beginnen.
-    </div>
-  </section>
-  
-  <section class="panel" id="agendaPanel">
-    <h3>JARVIS AGENDA CONTROL</h3>
-
-    <form id="agendaForm">
-      <label class="token-label" for="agendaTitle">
-        TITEL
-      </label>
-      <input
-        id="agendaTitle"
-        type="text"
-        maxlength="200"
-        placeholder="Bijvoorbeeld: Huiswerk maken"
-        required
-      >
-
-      <label class="token-label" for="agendaType">
-        TYPE
-      </label>
-      <select id="agendaType">
-        <option value="task">Taak</option>
-        <option value="event">Afspraak</option>
-        <option value="reminder">Herinnering</option>
-      </select>
-
-      <label class="token-label" for="agendaDate">
-        DATUM EN TIJD
-      </label>
-      <input id="agendaDate" type="datetime-local">
-
-      <label class="token-label" for="agendaNotes">
-        EXTRA NOTITIES
-      </label>
-      <input
-        id="agendaNotes"
-        type="text"
-        maxlength="1000"
-        placeholder="Optionele informatie"
-      >
-
-      <button type="submit" style="width:100%;margin-top:12px;">
-        + OPSLAAN IN AGENDA
-      </button>
-    </form>
-
-    <button
-      id="agendaRefresh"
-      type="button"
-      style="width:100%;margin-top:12px;"
-    >
-      ↻ AGENDA VERNIEUWEN
-    </button>
-
-    <div
-      id="agendaStatus"
-      style="color:#80bfe5;font-size:12px;margin-top:12px;"
-    >
-      Vul uw toegangscode in en laad uw agenda.
-    </div>
-
-    <div id="agendaList" style="margin-top:14px;"></div>
+  <section class="widget" id="clockWidget" data-x="18" data-y="18">
+    <div class="widget-head"><span>SYSTEM STATUS</span><span class="drag-hint">SLEEP HIER</span></div>
+    <div class="widget-body"><div class="metric" id="clock">00:00:00</div><div id="date" class="muted">Datum laden...</div><p><span style="color:#39e69b">●</span> AI-kern beschikbaar</p><p id="memoryState">● Geheugen niet verbonden</p><p id="micState">● Spraak gereed</p></div>
   </section>
 
+  <section class="widget" id="chatWidget" data-x="390" data-y="18">
+    <div class="widget-head"><span>AI COMMUNICATION</span><span class="drag-hint">SLEEP HIER</span></div>
+    <div class="widget-body">
+      <div id="chat"><div class="message jarvis">JARVIS: Goede dag, meneer. Systemen online. Hoe kan ik helpen?</div></div>
+      <div class="controls"><input id="message" placeholder="Typ een opdracht..."><button id="send" aria-label="Verzenden">➤</button><button id="mic" aria-label="Microfoon">🎙</button></div>
+      <div id="micStatus" class="small-status">Vul uw toegangscode in bij Instellingen.</div>
+    </div>
+  </section>
+
+  <section class="widget" id="agendaWidget" data-x="18" data-y="330">
+    <div class="widget-head"><span>AGENDA CONTROL</span><span class="drag-hint">SLEEP HIER</span></div>
+    <div class="widget-body">
+      <form id="agendaForm">
+        <label for="agendaTitle">TITEL</label><input id="agendaTitle" maxlength="200" placeholder="Bijvoorbeeld: Huiswerk maken" required>
+        <label for="agendaType">TYPE</label><select id="agendaType"><option value="task">Taak</option><option value="event">Afspraak</option><option value="reminder">Herinnering</option></select>
+        <label for="agendaDate">DATUM EN TIJD</label><input id="agendaDate" type="datetime-local">
+        <label for="agendaNotes">NOTITIES</label><input id="agendaNotes" maxlength="1000" placeholder="Optionele informatie">
+        <button class="full" type="submit">+ OPSLAAN</button>
+      </form>
+      <button class="full" id="agendaRefresh" type="button">↻ AGENDA VERNIEUWEN</button>
+      <div id="agendaStatus" class="small-status">Vul uw toegangscode in bij Instellingen.</div><div id="agendaList"></div>
+    </div>
+  </section>
+
+  <section class="widget" id="weatherWidget" data-x="390" data-y="390">
+    <div class="widget-head"><span>LIVE WEATHER</span><span class="drag-hint">SLEEP HIER</span></div>
+    <div class="widget-body"><div id="weatherLocation" class="muted">Locatie niet ingesteld</div><div id="weatherResult"><p>Geef toestemming om lokaal weer op te halen.</p></div><button class="full" id="locationButton" type="button">📍 LOCATIE TOESTAAN</button></div>
+  </section>
+
+  <section class="widget" id="memoryWidget" data-x="18" data-y="760">
+    <div class="widget-head"><span>MEMORY BANK</span><span class="drag-hint">SLEEP HIER</span></div>
+    <div class="widget-body"><p>Gebruik de chatopdrachten om uw geheugen te beheren.</p><p><b>Onthoud:</b> onthoud dat ...</p><p><b>Tonen:</b> toon herinneringen</p><p><b>Verwijderen:</b> vergeet ID</p><button class="full" id="showMemories" type="button">TOON OPGESLAGEN HERINNERINGEN</button><div id="memoryOutput"></div></div>
+  </section>
+
+  <section class="widget" id="settingsWidget" data-x="390" data-y="760">
+    <div class="widget-head"><span>SECURE SETTINGS</span><span class="drag-hint">SLEEP HIER</span></div>
+    <div class="widget-body"><label for="token">JARVIS VEILIGE TOEGANGSCODE</label><input id="token" type="password" placeholder="Vul uw MEMORY_TOKEN in..." autocomplete="off"><p class="muted">Uw toegangscode wordt niet op deze pagina opgeslagen.</p><button class="full" id="checkConnection" type="button">VERBINDING TESTEN</button><div id="connectionStatus" class="small-status">Niet verbonden</div></div>
+  </section>
 </main>
-
-<footer>
-  JARVIS MOBILE AI · HOLOGRAPHIC INTERFACE · VERSION 6.0
-</footer>
+<footer>JARVIS HOLOGRAPHIC DASHBOARD · DRAGGABLE GLASS WIDGETS</footer>
 
 <script>
-const WORKER_URL =
-  "https://jarvis-ai-brain.driesvuilnisbak.workers.dev";
+"use strict";
+const WORKER_URL="https://jarvis-ai-brain.driesvuilnisbak.workers.dev";
+const $=id=>document.getElementById(id);
+const tokenInput=$("token"),chat=$("chat"),input=$("message"),send=$("send"),mic=$("mic"),micStatus=$("micStatus");
+let history=[],recognition=null,listening=false,designerMode=false;
+function addMessage(text,type){const d=document.createElement("div");d.className="message "+type;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function updateClock(){const n=new Date();$("clock").textContent=n.toLocaleTimeString("nl-BE");$("date").textContent=n.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+updateClock();setInterval(updateClock,1000);
 
-const chat = document.getElementById("chat");
-const input = document.getElementById("message");
-const tokenInput = document.getElementById("token");
-const mic = document.getElementById("mic");
-const send = document.getElementById("send");
-const micStatus = document.getElementById("micStatus");
-
-const aiDot = document.getElementById("aiDot");
-const memoryDot = document.getElementById("memoryDot");
-const micDot = document.getElementById("micDot");
-
-const Recognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
-
-let recognition = null;
-let listening = false;
-let history = [];
-
-// JARVIS LIVE WEATHER
-
-const locationButton =
-  document.getElementById("locationButton");
-
-const weatherLocation =
-  document.getElementById("weatherLocation");
-
-const weatherResult =
-  document.getElementById("weatherResult");
-
-function getWeatherDescription(code) {
-  const descriptions = {
-    0: "Zonnig",
-    1: "Overwegend zonnig",
-    2: "Gedeeltelijk bewolkt",
-    3: "Bewolkt",
-    45: "Mistig",
-    48: "Aanvriezende mist",
-    51: "Lichte motregen",
-    53: "Motregen",
-    55: "Zware motregen",
-    61: "Lichte regen",
-    63: "Regen",
-    65: "Zware regen",
-    71: "Lichte sneeuw",
-    73: "Sneeuw",
-    75: "Zware sneeuw",
-    80: "Regenbuien",
-    81: "Regenbuien",
-    82: "Zware regenbuien",
-    95: "Onweer",
-    96: "Onweer met hagel",
-    99: "Zwaar onweer"
-  };
-
-  return descriptions[code] || "Onbekende omstandigheden";
+async function workerRequest(action,extra={}){
+ const token=tokenInput.value.trim();if(!token)throw new Error("Vul eerst uw toegangscode in.");
+ const response=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,...extra})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"Verbindingsfout: "+response.status);return data;
 }
+tokenInput.addEventListener("input",()=>{$("memoryState").textContent=tokenInput.value.trim()?"● Geheugen-token ingevuld":"● Geheugen niet verbonden";$("memoryState").style.color=tokenInput.value.trim()?"#39e69b":"#e5a83b"});
 
-async function loadWeather(latitude, longitude) {
-  weatherResult.textContent = "Weergegevens ophalen...";
-
-  try {
-    const url =
-      "https://api.open-meteo.com/v1/forecast" +
-      "?latitude=" + latitude +
-      "&longitude=" + longitude +
-      "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
-      "&timezone=auto";
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error("Weerdienst niet bereikbaar.");
-    }
-
-    const data = await response.json();
-    const current = data.current;
-
-    weatherLocation.textContent =
-      "📍 Lokale weersinformatie";
-
-    weatherResult.innerHTML = "";
-
-    const details = [
-      "🌡 Temperatuur: " + current.temperature_2m + " °C",
-      "🌤 Weer: " + getWeatherDescription(current.weather_code),
-      "💧 Luchtvochtigheid: " + current.relative_humidity_2m + "%",
-      "🌬 Windsnelheid: " + current.wind_speed_10m + " km/u",
-      "🌡 Gevoelstemperatuur: " + current.apparent_temperature + " °C"
-    ];
-
-    details.forEach(function(detail) {
-      const line = document.createElement("div");
-      line.textContent = detail;
-      weatherResult.appendChild(line);
-    });
-
-    const updated = document.createElement("div");
-    updated.style.color = "#739cba";
-    updated.style.fontSize = "11px";
-    updated.textContent =
-      "Laatst bijgewerkt: " +
-      new Date(current.time).toLocaleTimeString("nl-BE");
-
-    weatherResult.appendChild(updated);
-
-  } catch(error) {
-    weatherResult.textContent =
-      "Weer ophalen mislukt: " + error.message;
-  }
-}
-
-locationButton.addEventListener("click", function() {
-  if (!navigator.geolocation) {
-    weatherResult.textContent =
-      "Locatie wordt niet ondersteund door deze browser.";
-    return;
-  }
-
-  locationButton.disabled = true;
-  locationButton.textContent = "LOCATIE OPHALEN...";
-
-  navigator.geolocation.getCurrentPosition(
-    async function(position) {
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-
-      await loadWeather(latitude, longitude);
-
-      locationButton.disabled = false;
-      locationButton.textContent = "↻ WEER VERNIEUWEN";
-    },
-
-    function(error) {
-      weatherResult.textContent =
-        "Locatie niet beschikbaar. Controleer je browsertoestemming.";
-
-      locationButton.disabled = false;
-      locationButton.textContent = "📍 OPNIEUW PROBEREN";
-    },
-
-    {
-      enableHighAccuracy: false,
-      timeout: 15000,
-      maximumAge: 600000
-    }
-  );
-});
-
-// KLOK EN DATUM
-
-function updateClock() {
-  const now = new Date();
-
-  document.getElementById("clock").textContent =
-    now.toLocaleTimeString("nl-BE");
-
-  document.getElementById("date").textContent =
-    now.toLocaleDateString("nl-BE", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
-}
-
-updateClock();
-setInterval(updateClock, 1000);
-
-// STATUSINDICATOREN
-
-function updateMemoryStatus() {
-  memoryDot.classList.toggle(
-    "off",
-    !tokenInput.value.trim()
-  );
-}
-
-tokenInput.addEventListener("input", updateMemoryStatus);
-updateMemoryStatus();
-
-// ALGEMENE WORKER-VERBINDING
-
-async function workerRequest(action, extra = {}) {
-  const token = tokenInput.value.trim();
-
-  if (!token) {
-    throw new Error("Vul eerst je toegangscode in.");
-  }
-
-  const response = await fetch(WORKER_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + token
-    },
-    body: JSON.stringify({
-      action,
-      ...extra
-    })
+async function loadAgenda(){
+ $("agendaStatus").textContent="Agenda ophalen...";$("agendaList").textContent="";
+ try{const data=await workerRequest("agenda_list"),items=data.agenda||[];
+  if(!items.length){$("agendaStatus").textContent="Uw agenda is nog leeg.";return}
+  $("agendaStatus").textContent=items.length+" agendapunt(en) gevonden.";
+  items.forEach(item=>{
+   const card=document.createElement("div");card.className="agenda-item"+(item.completed?" completed":"");
+   const title=document.createElement("strong");title.textContent="#"+item.id+" · "+item.title;card.appendChild(title);
+   const type=document.createElement("small");type.textContent=({task:"Taak",event:"Afspraak",reminder:"Herinnering"})[item.item_type]||item.item_type;card.appendChild(type);
+   const date=document.createElement("small");date.textContent=item.due_at?"Datum: "+new Date(item.due_at).toLocaleString("nl-BE"):"Geen datum ingesteld";card.appendChild(date);
+   if(item.notes){const note=document.createElement("small");note.textContent="Notities: "+item.notes;card.appendChild(note)}
+   if(item.completed){const done=document.createElement("small");done.textContent="✓ VOLTOOID";card.appendChild(done)}
+   else{const b=document.createElement("button");b.textContent="✓ VOLTOOI";b.onclick=async()=>{try{await workerRequest("agenda_complete",{id:item.id});await loadAgenda()}catch(e){$("agendaStatus").textContent=e.message}};card.appendChild(b)}
+   const del=document.createElement("button");del.textContent="VERWIJDER";del.onclick=async()=>{if(!confirm("Wilt u dit agendapunt verwijderen?"))return;try{await workerRequest("agenda_delete",{id:item.id});await loadAgenda()}catch(e){$("agendaStatus").textContent=e.message}};card.appendChild(del);
+   $("agendaList").appendChild(card);
   });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      data.error || "Worker-fout: " + response.status
-    );
-  }
-
-  return data;
+ }catch(e){$("agendaStatus").textContent="Agenda niet beschikbaar: "+e.message}
 }
+$("agendaForm").addEventListener("submit",async e=>{
+ e.preventDefault();const title=$("agendaTitle").value.trim();if(!title)return;
+ let due_at=null;if($("agendaDate").value){const d=new Date($("agendaDate").value);if(Number.isNaN(d.getTime())){$("agendaStatus").textContent="Ongeldige datum.";return}due_at=d.toISOString()}
+ const b=$("agendaForm").querySelector('button[type="submit"]');b.disabled=true;$("agendaStatus").textContent="Opslaan...";
+ try{await workerRequest("agenda_add",{title,item_type:$("agendaType").value,due_at,notes:$("agendaNotes").value.trim()||null});$("agendaForm").reset();await loadAgenda()}
+ catch(e){$("agendaStatus").textContent="Opslaan mislukt: "+e.message}finally{b.disabled=false}
+});
+$("agendaRefresh").addEventListener("click",loadAgenda);
 
-// =========================
-// JARVIS AGENDA SYSTEEM
-// =========================
-
-const agendaForm = document.getElementById("agendaForm");
-const agendaTitle = document.getElementById("agendaTitle");
-const agendaType = document.getElementById("agendaType");
-const agendaDate = document.getElementById("agendaDate");
-const agendaNotes = document.getElementById("agendaNotes");
-const agendaRefresh = document.getElementById("agendaRefresh");
-const agendaStatus = document.getElementById("agendaStatus");
-const agendaList = document.getElementById("agendaList");
-
-// AGENDA OPHALEN
-
-async function loadAgenda() {
-  agendaStatus.textContent = "Agenda ophalen...";
-  agendaList.textContent = "";
-
-  try {
-    const data = await workerRequest("agenda_list");
-    const items = data.agenda || [];
-
-    if (items.length === 0) {
-      agendaStatus.textContent = "Uw agenda is nog leeg.";
-      return;
-    }
-
-    agendaStatus.textContent =
-      items.length + " agendapunt(en) gevonden.";
-
-    items.forEach(function(item) {
-      const card = document.createElement("div");
-      card.className =
-        "agenda-item" + (item.completed ? " completed" : "");
-
-      const title = document.createElement("strong");
-      title.textContent =
-        "#" + item.id + " · " + item.title;
-
-      const type = document.createElement("small");
-      const types = {
-        task: "Taak",
-        event: "Afspraak",
-        reminder: "Herinnering"
-      };
-
-      type.textContent =
-        types[item.item_type] || item.item_type;
-
-      const date = document.createElement("small");
-      date.textContent = item.due_at
-        ? "Datum: " + new Date(item.due_at).toLocaleString("nl-BE")
-        : "Geen datum ingesteld";
-
-      const status = document.createElement("small");
-      status.textContent = item.completed
-        ? "✓ VOLTOOID"
-        : "● OPEN";
-
-      card.appendChild(title);
-      card.appendChild(type);
-      card.appendChild(date);
-      card.appendChild(status);
-
-      if (item.notes) {
-        const notes = document.createElement("small");
-        notes.textContent = "Notities: " + item.notes;
-        card.appendChild(notes);
-      }
-
-      if (!item.completed) {
-        const completeButton = document.createElement("button");
-        completeButton.type = "button";
-        completeButton.textContent = "✓ VOLTOOI";
-
-        completeButton.addEventListener("click", async function() {
-          try {
-            await workerRequest("agenda_complete", {
-              id: item.id
-            });
-
-            await loadAgenda();
-          } catch(error) {
-            agendaStatus.textContent = error.message;
-          }
-        });
-
-        card.appendChild(completeButton);
-      }
-
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = "VERWIJDER";
-
-      deleteButton.addEventListener("click", async function() {
-        if (!confirm("Wilt u dit agendapunt verwijderen?")) {
-          return;
-        }
-
-        try {
-          await workerRequest("agenda_delete", {
-            id: item.id
-          });
-
-          await loadAgenda();
-        } catch(error) {
-          agendaStatus.textContent = error.message;
-        }
-      });
-
-      card.appendChild(deleteButton);
-      agendaList.appendChild(card);
-    });
-
-  } catch(error) {
-    agendaStatus.textContent =
-      "Agenda niet beschikbaar: " + error.message;
-  }
+async function showMemories(){
+ $("memoryOutput").textContent="Geheugen ophalen...";
+ try{const data=await workerRequest("list"),items=data.memories||[];$("memoryOutput").textContent="";
+  if(!items.length){$("memoryOutput").textContent="Er zijn nog geen herinneringen.";return}
+  items.forEach(item=>{const p=document.createElement("p");p.textContent="ID "+item.id+" · "+item.memory+" ("+item.category+")";$("memoryOutput").appendChild(p)})
+ }catch(e){$("memoryOutput").textContent=e.message}
 }
+$("showMemories").addEventListener("click",showMemories);
 
-// AGENDA-ITEM TOEVOEGEN
+async function handleMemoryCommand(text){
+ let m=text.match(/^onthoud(?:\s+dat)?\s*[:,-]?\s*(.+)$/i);
+ if(m){const memory=m[1].trim();if(!memory)return false;if(memory.length>500)throw new Error("Een herinnering mag maximaal 500 tekens bevatten.");await workerRequest("remember",{memory,category:"note"});addMessage("JARVIS: Ik heb dit opgeslagen in mijn geheugen: "+memory,"jarvis");return true}
+ if(/^(toon|laat zien|bekijk)\s+(mijn\s+)?(herinneringen|geheugen)$/i.test(text)||/^wat\s+weet\s+je\s+nog\??$/i.test(text)){await showMemories();addMessage("JARVIS: Ik heb de opgeslagen herinneringen in de Memory Bank getoond.","jarvis");return true}
+ m=text.match(/^vergeet\s+(?:herinnering\s+)?(\d+)$/i);
+ if(m){const data=await workerRequest("forget",{id:Number(m[1])});addMessage(data.deleted>0?"JARVIS: Herinnering "+m[1]+" verwijderd.":"JARVIS: Geen herinnering gevonden met ID "+m[1]+".","jarvis");return true}
+ return false;
+}
+function speakAnswer(text){
+ if(!("speechSynthesis"in window))return;const synth=window.speechSynthesis;synth.cancel();const utterance=new SpeechSynthesisUtterance(text),voices=synth.getVoices();
+ const voice=voices.find(v=>/nl-BE/i.test(v.lang))||voices.find(v=>/nl-NL/i.test(v.lang))||voices.find(v=>/en-GB/i.test(v.lang));
+ if(voice){utterance.voice=voice;utterance.lang=voice.lang}else utterance.lang="nl-BE";
+ utterance.rate=.9;utterance.pitch=.9;synth.speak(utterance);
+}
+function checkDesignerCodeword(text){
+ const normalized=text.toLowerCase().replace(/[.,!?]/g,"").replace(/\s+/g," ").trim();
+ if(["jarvis ik ben jouw ontwerper","ik ben jouw ontwerper"].includes(normalized)){designerMode=true;const answer="Welkom terug, meneer. Mijn systemen staan tot uw beschikking.";addMessage("JARVIS: "+answer,"jarvis");speakAnswer(answer);return true}return false;
+}
+async function sendMessage(){
+ const text=input.value.trim();if(!text||send.disabled)return;
+ if(!tokenInput.value.trim()){micStatus.textContent="Vul eerst uw JARVIS-toegangscode in bij Instellingen.";return}
+ addMessage("JIJ: "+text,"user");input.value="";
+ if(checkDesignerCodeword(text))return;
+ send.disabled=true;micStatus.textContent="JARVIS denkt na...";
+ try{
+  if(await handleMemoryCommand(text)){history.push({role:"user",content:text},{role:"assistant",content:"De geheugenopdracht is uitgevoerd."});history=history.slice(-12);return}
+  history.push({role:"user",content:text});
+  const data=await workerRequest("chat",{history:history.slice(-12)}),answer=data.answer||"Ik heb geen antwoord ontvangen.";
+  history.push({role:"assistant",content:answer});history=history.slice(-12);addMessage("JARVIS: "+answer,"jarvis");speakAnswer(answer);micStatus.textContent="JARVIS online · Geheugen actief.";
+ }catch(e){if(history.at(-1)?.role==="user")history.pop();addMessage("JARVIS: "+e.message,"jarvis");micStatus.textContent="Verbindingsfout: "+e.message}
+ finally{send.disabled=false}
+}
+send.addEventListener("click",sendMessage);input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendMessage()}});
+$("checkConnection").addEventListener("click",async()=>{ $("connectionStatus").textContent="Verbinding testen...";try{await workerRequest("list");$("connectionStatus").textContent="Verbinding met JARVIS actief."; $("connectionStatus").style.color="#39e69b"}catch(e){$("connectionStatus").textContent=e.message;$("connectionStatus").style.color="#ff9b9b"}});
 
-agendaForm.addEventListener("submit", async function(event) {
-  event.preventDefault();
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Recognition){recognition=new Recognition();recognition.lang="nl-BE";recognition.continuous=false;recognition.interimResults=false;
+ recognition.onstart=()=>{listening=true;mic.textContent="■";micStatus.textContent="JARVIS luistert...";$("micState").textContent="● Microfoon actief"};
+ recognition.onresult=e=>{input.value=e.results[0][0].transcript;sendMessage()};
+ recognition.onerror=e=>{micStatus.textContent="Microfoonfout: "+e.error};
+ recognition.onend=()=>{listening=false;mic.textContent="🎙";$("micState").textContent="● Spraak gereed"};
+}else{micStatus.textContent="Spraakherkenning wordt niet ondersteund in deze browser."}
+mic.addEventListener("click",()=>{if(!recognition){micStatus.textContent="Spraakherkenning niet beschikbaar.";return}if(listening){recognition.stop();return}try{recognition.start()}catch(e){micStatus.textContent="Kon microfoon niet starten. Probeer opnieuw."}});
 
-  const title = agendaTitle.value.trim();
-
-  if (!title) {
-    agendaStatus.textContent = "Vul een titel in.";
-    return;
-  }
-
-  let dueAt = null;
-
-  if (agendaDate.value) {
-    const parsedDate = new Date(agendaDate.value);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      agendaStatus.textContent = "Ongeldige datum.";
-      return;
-    }
-
-    dueAt = parsedDate.toISOString();
-  }
-
-  const submitButton = agendaForm.querySelector(
-    'button[type="submit"]'
-  );
-
-  submitButton.disabled = true;
-  agendaStatus.textContent = "Agendapunt opslaan...";
-
-  try {
-    await workerRequest("agenda_add", {
-      title: title,
-      item_type: agendaType.value,
-      due_at: dueAt,
-      notes: agendaNotes.value.trim() || null
-    });
-
-    agendaForm.reset();
-
-    agendaStatus.textContent =
-      "Agendapunt succesvol opgeslagen.";
-
-    await loadAgenda();
-
-  } catch(error) {
-    agendaStatus.textContent =
-      "Opslaan mislukt: " + error.message;
-
-  } finally {
-    submitButton.disabled = false;
-  }
+function weatherDescription(code){return ({0:"Zonnig",1:"Overwegend zonnig",2:"Gedeeltelijk bewolkt",3:"Bewolkt",45:"Mistig",48:"Aanvriezende mist",51:"Lichte motregen",53:"Motregen",55:"Zware motregen",61:"Lichte regen",63:"Regen",65:"Zware regen",71:"Lichte sneeuw",73:"Sneeuw",75:"Zware sneeuw",80:"Regenbuien",81:"Regenbuien",82:"Zware regenbuien",95:"Onweer",96:"Onweer met hagel",99:"Zwaar onweer"})[code]||"Onbekend"}
+async function loadWeather(lat,lon){
+ $("weatherResult").textContent="Weergegevens ophalen...";
+ try{const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto";
+  const r=await fetch(url);if(!r.ok)throw new Error("Weerdienst niet bereikbaar.");const c=(await r.json()).current;
+  $("weatherLocation").textContent="📍 Lokale weersinformatie";$("weatherResult").textContent="";
+  ["🌡 Temperatuur: "+c.temperature_2m+" °C","🌤 Weer: "+weatherDescription(c.weather_code),"💧 Luchtvochtigheid: "+c.relative_humidity_2m+"%","🌬 Windsnelheid: "+c.wind_speed_10m+" km/u","Gevoelstemperatuur: "+c.apparent_temperature+" °C"].forEach(t=>{const p=document.createElement("p");p.textContent=t;$("weatherResult").appendChild(p)});
+ }catch(e){$("weatherResult").textContent="Weer ophalen mislukt: "+e.message}
+}
+$("locationButton").addEventListener("click",()=>{
+ if(!navigator.geolocation){$("weatherResult").textContent="Locatie wordt niet ondersteund.";return}
+ $("locationButton").disabled=true;$("locationButton").textContent="LOCATIE OPHALEN...";
+ navigator.geolocation.getCurrentPosition(async p=>{await loadWeather(p.coords.latitude,p.coords.longitude);$("locationButton").disabled=false;$("locationButton").textContent="↻ WEER VERNIEUWEN"},e=>{$("weatherResult").textContent="Locatie niet beschikbaar. Controleer uw browsertoestemming.";$("locationButton").disabled=false;$("locationButton").textContent="OPNIEUW PROBEREN"},{enableHighAccuracy:false,timeout:15000,maximumAge:600000});
 });
 
-// AGENDA VERNIEUWEN
-
-agendaRefresh.addEventListener("click", loadAgenda);
-
-// CHATBERICHT TOEVOEGEN
-
-function addMessage(text, type) {
-  const div = document.createElement("div");
-  div.className = "message " + type;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+// Versleepbare widgets: posities worden alleen lokaal bewaard; de toegangscode niet.
+const board=$("board"),widgets=[...document.querySelectorAll(".widget")],storageKey="jarvis-widget-layout-v1";
+function applySavedLayout(){
+ try{const saved=JSON.parse(localStorage.getItem(storageKey)||"{}");widgets.forEach(w=>{const p=saved[w.id];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){w.style.left=p.x+"px";w.style.top=p.y+"px"}})}catch(e){}
 }
-
-// HERINNERING OPSLAAN
-
-async function rememberMemory(memory) {
-  return await workerRequest("remember", {
-    memory: memory,
-    category: "note"
-  });
+function saveLayout(){
+ const positions={};widgets.forEach(w=>{positions[w.id]={x:parseFloat(w.style.left)||w.offsetLeft,y:parseFloat(w.style.top)||w.offsetTop}});
+ try{localStorage.setItem(storageKey,JSON.stringify(positions))}catch(e){}
 }
-
-// HERINNERINGEN TONEN
-
-async function showMemories() {
-  const data = await workerRequest("list");
-  const memories = data.memories || [];
-
-  if (memories.length === 0) {
-    addMessage(
-      "JARVIS: Mijn geheugen is nog leeg.",
-      "jarvis"
-    );
-    return;
-  }
-
-  addMessage(
-    "JARVIS: Dit zijn mijn opgeslagen herinneringen:",
-    "jarvis"
-  );
-
-  memories.forEach(item => {
-    addMessage(
-      "ID " + item.id + " · " +
-      item.memory + " (" + item.category + ")",
-      "jarvis"
-    );
-  });
+function enableDragging(widget){
+ const handle=widget.querySelector(".widget-head");let startX=0,startY=0,origX=0,origY=0,dragging=false;
+ handle.addEventListener("pointerdown",e=>{
+  if(!document.body.classList.contains("editing"))return;
+  dragging=true;handle.setPointerCapture(e.pointerId);startX=e.clientX;startY=e.clientY;
+  origX=widget.offsetLeft;origY=widget.offsetTop;widget.style.zIndex=20;e.preventDefault();
+ });
+ handle.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const maxX=Math.max(0,board.clientWidth-widget.offsetWidth),maxY=Math.max(0,board.scrollHeight-widget.offsetHeight);
+  const x=Math.max(0,Math.min(maxX,origX+e.clientX-startX)),y=Math.max(0,Math.min(maxY,origY+e.clientY-startY));
+  widget.style.left=x+"px";widget.style.top=y+"px";
+ });
+ const stop=()=>{if(dragging){dragging=false;widget.style.zIndex="";saveLayout()}};
+ handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
 }
-
-// HERINNERING VERWIJDEREN
-
-async function forgetMemory(id) {
-  const data = await workerRequest("forget", {
-    id: Number(id)
-  });
-
-  if (data.deleted > 0) {
-    addMessage(
-      "JARVIS: Herinnering " + id + " is verwijderd.",
-      "jarvis"
-    );
-  } else {
-    addMessage(
-      "JARVIS: Ik heb geen herinnering met ID " + id + " gevonden.",
-      "jarvis"
-    );
-  }
-}
-
-// GEHEUGENOPDRACHTEN HERKENNEN
-
-async function handleMemoryCommand(text) {
-  let match;
-
-  match = text.match(
-    /^onthoud(?:\s+dat)?\s*[:,-]?\s*(.+)$/i
-  );
-
-  if (match) {
-    const memory = match[1].trim();
-
-    if (!memory) return false;
-
-    if (memory.length > 500) {
-      throw new Error(
-        "Een herinnering mag maximaal 500 tekens bevatten."
-      );
-    }
-
-    await rememberMemory(memory);
-
-    addMessage(
-      "JARVIS: Ik heb dit opgeslagen in mijn geheugen: " + memory,
-      "jarvis"
-    );
-
-    return true;
-  }
-
-  if (
-    /^(toon|laat zien|bekijk)\s+(mijn\s+)?(herinneringen|geheugen)$/i.test(text) ||
-    /^wat\s+weet\s+je\s+nog\??$/i.test(text)
-  ) {
-    await showMemories();
-    return true;
-  }
-
-  match = text.match(
-    /^vergeet\s+(?:herinnering\s+)?(\d+)$/i
-  );
-
-  if (match) {
-    await forgetMemory(match[1]);
-    return true;
-  }
-
-  return false;
-}
-
-// JARVIS ONTWERPERSMODUS
-
-let designerMode = false;
-
-function checkDesignerCodeword(text) {
-  const normalized = text
-    .toLowerCase()
-    .replace(/[.,!?]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const codewords = [
-    "jarvis ik ben jouw ontwerper",
-    "ik ben jouw ontwerper"
-  ];
-
-  if (codewords.includes(normalized)) {
-    designerMode = true;
-
-    const answer =
-      "Welkom terug, meneer. Mijn systemen staan tot uw beschikking.";
-
-    addMessage("JARVIS: " + answer, "jarvis");
-    speakAnswer(answer);
-
-    return true;
-  }
-
-  return false;
-}
-
-// SPRAAKHERKENNING
-
-if (Recognition) {
-  recognition = new Recognition();
-  recognition.lang = "nl-BE";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  recognition.onstart = function() {
-    listening = true;
-    mic.classList.add("listening");
-    micDot.classList.remove("off");
-    micStatus.textContent = "JARVIS luistert...";
-  };
-
-  recognition.onresult = function(event) {
-    input.value = event.results[0][0].transcript;
-    sendMessage();
-  };
-
-  recognition.onerror = function(event) {
-    micStatus.textContent =
-      "Microfoonfout: " + event.error;
-  };
-
-  recognition.onend = function() {
-    listening = false;
-    mic.classList.remove("listening");
-    micDot.classList.add("off");
-
-    if (micStatus.textContent === "JARVIS luistert...") {
-      micStatus.textContent = "Microfoon gereed.";
-    }
-  };
-
-} else {
-  micStatus.textContent =
-    "Spraakherkenning niet ondersteund in deze browser.";
-}
-
-// CHAT EN GEHEUGEN
-
-async function sendMessage() {
-  const text = input.value.trim();
-
-  if (!text || send.disabled) return;
-
-  if (!tokenInput.value.trim()) {
-    micStatus.textContent =
-      "Vul eerst je JARVIS-toegangscode in.";
-    tokenInput.focus();
-    return;
-  }
-
-addMessage("JIJ: " + text, "user");
-input.value = "";
-
-if (checkDesignerCodeword(text)) {
-  send.disabled = false;
-  micStatus.textContent = "ONTWERPERSMODUS ACTIEF · WELKOM TERUG, MENEER.";
-  return;
-}
-
-  send.disabled = true;
-  micStatus.textContent = "JARVIS denkt na...";
-
-  try {
-    const memoryHandled = await handleMemoryCommand(text);
-
-    if (memoryHandled) {
-      history.push({
-        role: "user",
-        content: text
-      });
-
-      history.push({
-        role: "assistant",
-        content: "De geheugenopdracht is uitgevoerd."
-      });
-
-      history = history.slice(-12);
-
-      micStatus.textContent =
-        "JARVIS online · Geheugen actief.";
-
-      return;
-    }
-
-    history.push({
-      role: "user",
-      content: text
-    });
-
-    const data = await workerRequest("chat", {
-      history: history.slice(-12)
-    });
-
-    const answer =
-      data.answer || "Ik heb geen antwoord ontvangen.";
-
-    history.push({
-      role: "assistant",
-      content: answer
-    });
-
-    history = history.slice(-12);
-
-    addMessage("JARVIS: " + answer, "jarvis");
-    speakAnswer(answer);
-
-    micStatus.textContent =
-      "JARVIS online · Geheugen actief.";
-
-  } catch(error) {
-    console.error(error);
-
-    if (
-      history.length > 0 &&
-      history[history.length - 1].role === "user"
-    ) {
-      history.pop();
-    }
-
-    addMessage(
-      "JARVIS: " + (error.message || "Er ging iets mis."),
-      "jarvis"
-    );
-
-    micStatus.textContent =
-      "Verbindingsfout: " + error.message;
-
-  } finally {
-    send.disabled = false;
-  }
-}
-
-// ENTER OM TE VERZENDEN
-
-input.addEventListener("keydown", function(event) {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    sendMessage();
-  }
-});
-
-// VERZENDKNOP
-
-send.addEventListener("click", function() {
-  sendMessage();
-});
-
-// MICROFOONKNOP
-
-mic.addEventListener("click", function() {
-  speak();
-});
-
-// MICROFOON
-
-function speak() {
-  if (!recognition) {
-    micStatus.textContent =
-      "Deze browser ondersteunt geen spraakherkenning.";
-    return;
-  }
-
-  if (listening) {
-    recognition.stop();
-    return;
-  }
-
-  micStatus.textContent = "Microfoon wordt gestart...";
-
-  try {
-    recognition.start();
-  } catch(error) {
-    micStatus.textContent =
-      "Kon microfoon niet starten. Probeer opnieuw.";
-  }
-}
-
-// JARVIS STEM
-
-function speakAnswer(text) {
-  if (!("speechSynthesis" in window)) return;
-
-  const synth = window.speechSynthesis;
-  synth.cancel();
-
-  const speech = new SpeechSynthesisUtterance(text);
-  const voices = synth.getVoices();
-
-  const voice =
-    voices.find(v => /nl-BE/i.test(v.lang)) ||
-    voices.find(v => /nl-NL/i.test(v.lang)) ||
-    voices.find(v => /en-GB/i.test(v.lang));
-
-  if (voice) {
-    speech.voice = voice;
-    speech.lang = voice.lang;
-  } else {
-    speech.lang = "nl-BE";
-  }
-
-  speech.rate = 0.88;
-  speech.pitch = 0.85;
-  speech.volume = 1;
-
-  synth.speak(speech);
-}
+widgets.forEach(enableDragging);applySavedLayout();
+$("editToggle").addEventListener("click",()=>{document.body.classList.toggle("editing");const on=document.body.classList.contains("editing");$("editToggle").textContent=on?"KLAAR MET INDELEN":"INDELING AANPASSEN";document.querySelectorAll(".drag-hint").forEach(el=>el.style.visibility=on?"visible":"hidden")});
+document.querySelectorAll(".drag-hint").forEach(el=>el.style.visibility="hidden");
+$("resetLayout").addEventListener("click",()=>{if(!confirm("De widgetindeling herstellen?"))return;try{localStorage.removeItem(storageKey)}catch(e){}widgets.forEach(w=>{w.style.left="";w.style.top=""});location.reload()});
 </script>
-
 </body>
 </html>
