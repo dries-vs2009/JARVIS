@@ -336,7 +336,7 @@ async function sendMessage() {
       "jarvis"
     );
 
-    micStatus.textContent = "Verbindingsfout.";
+    micStatus.textContent = "Verbindingsfout: " + error.message;
   } finally {
     send.disabled = false;
   }
