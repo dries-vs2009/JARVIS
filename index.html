@@ -41,6 +41,33 @@ label{display:block;color:#8abbdc;font-size:10px;letter-spacing:1px;margin-top:8
 .widget button.full{width:100%;margin-top:7px}
 #mic.listening{background:#c83252}
 #memoryOutput{max-height:150px;overflow:auto}
+ #analysisReport{
+  max-height:350px;
+  overflow:auto;
+  margin-top:10px;
+  overflow-wrap:anywhere;
+}
+
+.analysis-result{
+  background:rgba(1,9,20,.65);
+  border:1px solid #2876a9;
+  border-radius:8px;
+  padding:10px;
+  margin-top:8px;
+  font-size:12px;
+  line-height:1.5;
+}
+
+.analysis-result strong{
+  color:var(--cyan);
+}
+
+.analysis-result pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-family:Arial,sans-serif;
+  color:#b9d8e9;
+}
 body.editing .widget{border-style:dashed}
 footer{position:relative;z-index:2;text-align:center;padding:15px;color:#547e9a;font-size:9px;letter-spacing:2px}
 @media(max-width:700px){
@@ -118,6 +145,30 @@ footer{position:relative;z-index:2;text-align:center;padding:15px;color:#547e9a;
     <div class="widget-head"><span>SECURE SETTINGS</span><span class="drag-hint">SLEEP HIER</span></div>
     <div class="widget-body"><label for="token">JARVIS VEILIGE TOEGANGSCODE</label><input id="token" type="password" placeholder="Vul uw MEMORY_TOKEN in..." autocomplete="off"><p class="muted">Uw toegangscode wordt niet op deze pagina opgeslagen.</p><button class="full" id="checkConnection" type="button">VERBINDING TESTEN</button><div id="connectionStatus" class="small-status">Niet verbonden</div></div>
   </section>
+ <section class="widget" id="selfAnalysisWidget" data-x="740" data-y="18">
+  <div class="widget-head">
+    <span>SELF-ANALYSIS</span>
+    <span class="drag-hint">SLEEP HIER</span>
+  </div>
+
+  <div class="widget-body">
+    <p>JARVIS controleert zijn eigen broncode.</p>
+
+    <button class="full" id="runBasicAnalysis" type="button">
+      SCAN BRONCODE
+    </button>
+
+    <button class="full" id="runAIAnalysis" type="button">
+      START AI-CODEANALYSE
+    </button>
+
+    <div id="analysisStatus" class="small-status">
+      Klaar om te analyseren.
+    </div>
+
+    <div id="analysisReport"></div>
+  </div>
+</section>
 </main>
 <footer>JARVIS HOLOGRAPHIC DASHBOARD · DRAGGABLE GLASS WIDGETS</footer>
 
@@ -238,9 +289,24 @@ const board=$("board"),widgets=[...document.querySelectorAll(".widget")],storage
 function applySavedLayout(){
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"{}");widgets.forEach(w=>{const p=saved[w.id];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){w.style.left=p.x+"px";w.style.top=p.y+"px"}})}catch(e){}
 }
-function saveLayout(){
- const positions={};widgets.forEach(w=>{positions[w.id]={x:parseFloat(w.style.left)||w.offsetLeft,y:parseFloat(w.style.top)||w.offsetTop}});
- try{localStorage.setItem(storageKey,JSON.stringify(positions))}catch(e){}
+function applySavedLayout(){
+  let saved={};
+
+  try{
+    saved=JSON.parse(localStorage.getItem(storageKey)||"{}");
+  }catch(e){}
+
+  widgets.forEach(w=>{
+    const p=saved[w.id];
+
+    if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      w.style.left=p.x+"px";
+      w.style.top=p.y+"px";
+    }else{
+      w.style.left=(Number(w.dataset.x)||0)+"px";
+      w.style.top=(Number(w.dataset.y)||0)+"px";
+    }
+  });
 }
 function enableDragging(widget){
  const handle=widget.querySelector(".widget-head");let startX=0,startY=0,origX=0,origY=0,dragging=false;
@@ -261,6 +327,114 @@ function enableDragging(widget){
 widgets.forEach(enableDragging);applySavedLayout();
 $("editToggle").addEventListener("click",()=>{document.body.classList.toggle("editing");const on=document.body.classList.contains("editing");$("editToggle").textContent=on?"KLAAR MET INDELEN":"INDELING AANPASSEN";document.querySelectorAll(".drag-hint").forEach(el=>el.style.visibility=on?"visible":"hidden")});
 document.querySelectorAll(".drag-hint").forEach(el=>el.style.visibility="hidden");
+ // ==========================================
+// JARVIS SELF-ANALYSIS DASHBOARD
+// ==========================================
+
+function showAnalysisStatus(message){
+  $("analysisStatus").textContent=message;
+}
+
+function showBasicReport(data){
+  const report=$("analysisReport");
+  report.textContent="";
+
+  const summary=document.createElement("div");
+  summary.className="analysis-result";
+
+  const heading=document.createElement("strong");
+  heading.textContent="BASISCONTROLE";
+  summary.appendChild(heading);
+
+  const info=document.createElement("p");
+  info.textContent=
+    "Bestand: "+data.filename+
+    " | Tekens: "+data.characters+
+    " | HTML-ID's: "+data.htmlIdCount+
+    " | Scripts: "+data.scriptBlockCount+
+    " | CSS-blokken: "+data.styleBlockCount;
+
+  summary.appendChild(info);
+
+  (data.findings||[]).forEach(item=>{
+    const block=document.createElement("div");
+    block.className="analysis-result";
+
+    const title=document.createElement("strong");
+    title.textContent=
+      (item.type==="error"?"FOUT · ":
+       item.type==="warning"?"WAARSCHUWING · ":
+       item.type==="success"?"OK · ":"INFO · ")+
+      item.title;
+
+    const detail=document.createElement("p");
+    detail.textContent=item.detail;
+
+    block.appendChild(title);
+    block.appendChild(detail);
+    report.appendChild(block);
+  });
+
+  report.prepend(summary);
+}
+
+$("runBasicAnalysis").addEventListener("click",async()=>{
+  const button=$("runBasicAnalysis");
+  button.disabled=true;
+  $("analysisReport").textContent="";
+  showAnalysisStatus("JARVIS onderzoekt de broncode...");
+
+  try{
+    const data=await workerRequest("self_analyze");
+    showBasicReport(data);
+    showAnalysisStatus("Basiscontrole voltooid.");
+  }catch(error){
+    showAnalysisStatus("Analyse mislukt: "+error.message);
+  }finally{
+    button.disabled=false;
+  }
+});
+
+$("runAIAnalysis").addEventListener("click",async()=>{
+  const button=$("runAIAnalysis");
+  button.disabled=true;
+  $("analysisReport").textContent="";
+  showAnalysisStatus("JARVIS AI analyseert de broncode. Even geduld...");
+
+  try{
+    const data=await workerRequest("self_ai_review");
+
+    showBasicReport({
+      filename:data.filename,
+      characters:data.characters,
+      htmlIdCount:0,
+      scriptBlockCount:0,
+      styleBlockCount:0,
+      findings:data.basic_findings||[]
+    });
+
+    const aiBlock=document.createElement("div");
+    aiBlock.className="analysis-result";
+
+    const heading=document.createElement("strong");
+    heading.textContent="JARVIS AI · CODEBEOORDELING";
+
+    const result=document.createElement("pre");
+    result.textContent=data.ai_review||"Geen AI-rapport ontvangen.";
+
+    aiBlock.appendChild(heading);
+    aiBlock.appendChild(result);
+    $("analysisReport").appendChild(aiBlock);
+
+    showAnalysisStatus(
+      "AI-analyse voltooid. Er zijn geen bestanden gewijzigd."
+    );
+  }catch(error){
+    showAnalysisStatus("AI-analyse mislukt: "+error.message);
+  }finally{
+    button.disabled=false;
+  }
+});
 $("resetLayout").addEventListener("click",()=>{if(!confirm("De widgetindeling herstellen?"))return;try{localStorage.removeItem(storageKey)}catch(e){}widgets.forEach(w=>{w.style.left="";w.style.top=""});location.reload()});
 </script>
 </body>
