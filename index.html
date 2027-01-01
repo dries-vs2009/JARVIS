@@ -144,7 +144,24 @@ footer{position:relative;z-index:2;text-align:center;padding:15px;color:#547e9a;
   <section class="widget" id="settingsWidget" data-x="390" data-y="760">
     <div class="widget-head"><span>SECURE SETTINGS</span><span class="drag-hint">SLEEP HIER</span></div>
     <div class="widget-body"><label for="token">JARVIS VEILIGE TOEGANGSCODE</label><input id="token" type="password" placeholder="Vul uw MEMORY_TOKEN in..." autocomplete="off"><p class="muted">Uw toegangscode wordt niet op deze pagina opgeslagen.</p><button class="full" id="checkConnection" type="button">VERBINDING TESTEN</button><div id="connectionStatus" class="small-status">Niet verbonden</div></div>
-  </section>
+  <hr style="border-color:#2876a9;margin:15px 0">
+
+<label>ANDROID APPARAAT KOPPELEN</label>
+
+<button class="full" id="createPairingCode" type="button">
+  ANDROID-KOPPELCODE AANMAKEN
+</button>
+
+<input
+  id="pairingCodeOutput"
+  type="text"
+  readonly
+  placeholder="Uw tijdelijke koppelcode verschijnt hier"
+>
+
+<div id="pairingStatus" class="small-status">
+  Nog geen koppelcode aangemaakt.
+</div> </section>
  <section class="widget" id="selfAnalysisWidget" data-x="740" data-y="18">
   <div class="widget-head">
     <span>SELF-ANALYSIS</span>
@@ -259,7 +276,41 @@ async function sendMessage(){
 }
 send.addEventListener("click",sendMessage);input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendMessage()}});
 $("checkConnection").addEventListener("click",async()=>{ $("connectionStatus").textContent="Verbinding testen...";try{await workerRequest("list");$("connectionStatus").textContent="Verbinding met JARVIS actief."; $("connectionStatus").style.color="#39e69b"}catch(e){$("connectionStatus").textContent=e.message;$("connectionStatus").style.color="#ff9b9b"}});
+// ==========================================
+// ANDROID APPARAAT KOPPELEN
+// ==========================================
 
+$("createPairingCode").addEventListener("click", async () => {
+  const button = $("createPairingCode");
+  const output = $("pairingCodeOutput");
+  const status = $("pairingStatus");
+
+  output.value = "";
+  button.disabled = true;
+  status.textContent = "Tijdelijke koppelcode aanvragen...";
+
+  try {
+    const data = await workerRequest("android_create_pairing", {
+      device_name: "JARVIS Mobile"
+    });
+
+    if (!data.success || !data.pairing_code) {
+      throw new Error("Geen geldige koppelcode ontvangen.");
+    }
+
+    output.value = data.pairing_code;
+
+    status.textContent =
+      "Koppelcode aangemaakt. Geldig tot " +
+      new Date(data.expires_at).toLocaleTimeString("nl-BE") +
+      ". Gebruik deze code binnen vijf minuten.";
+
+  } catch (error) {
+    status.textContent = "Koppelen mislukt: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(Recognition){recognition=new Recognition();recognition.lang="nl-BE";recognition.continuous=false;recognition.interimResults=false;
  recognition.onstart=()=>{listening=true;mic.textContent="■";micStatus.textContent="JARVIS luistert...";$("micState").textContent="● Microfoon actief"};
